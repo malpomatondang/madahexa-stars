@@ -98,11 +98,11 @@
 
 <style>
   .page { padding-bottom: 84px; }
-  nav { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); z-index: 2; }
+  nav { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); z-index: 2; }
   nav div { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
   a { color: var(--muted); text-decoration: none; display: grid; justify-items: center; gap: 2px; padding: 9px 4px 11px; font-size: .82rem; font-weight: 700; }
   span { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; position: relative; }
-  em { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--bad); color: #fff; font-size: .75rem; line-height: 20px; font-weight: 700; font-style: normal; text-align: center; }
+  em { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #b42318; color: #fff; font-size: .75rem; line-height: 20px; font-weight: 700; font-style: normal; text-align: center; }
   a[aria-current] { color: var(--ink); }
-  a[aria-current] span { background: var(--gold); }
+  a[aria-current] span { background: var(--gold); color: var(--on-gold); }
 </style>

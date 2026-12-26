@@ -210,7 +210,7 @@
   .bell { margin-left: auto; min-height: 44px; border: 0; background: none; display: flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; color: var(--muted); }
   .req { border: 2px solid var(--gold); }
   .name { font-size: 1.1rem; }
-  .item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px 16px; }
+  .item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 18px; padding: 14px 16px; }
   .item.off { background: none; color: var(--muted); }
   .item.off b { text-decoration: line-through; font-weight: 600; }
   .empty { background: var(--fill); border-radius: 18px; padding: 24px 16px; text-align: center; color: var(--muted); }

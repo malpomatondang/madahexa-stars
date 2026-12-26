@@ -25,6 +25,6 @@
   button { flex: 0 0 62px; height: 68px; border: 0; border-radius: 18px; background: none; display: grid; place-content: center; justify-items: center; }
   span { font-size: .8rem; color: var(--muted); white-space: nowrap; }
   b { font-size: 1.25rem; line-height: 1.25; }
-  [aria-pressed='true'] { background: var(--ink); color: #fff; }
-  [aria-pressed='true'] span { color: #fff; }
+  [aria-pressed='true'] { background: var(--ink); color: var(--bg); }
+  [aria-pressed='true'] span { color: var(--bg); }
 </style>

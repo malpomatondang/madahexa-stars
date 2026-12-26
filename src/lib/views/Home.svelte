@@ -1,7 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
-  import { nav } from '../session.svelte.js';
+  import { nav, look } from '../session.svelte.js';
   import { harga, rupiah, toSql, tanggal, rentang, closure, parse } from '../time.js';
   import { mine, remember } from '../mine.js';
   import SlotPicker from '../SlotPicker.svelte';
@@ -48,7 +48,7 @@
   }
 </script>
 
-<header>
+<header class="look{look.id}">
   <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dbb96a" stroke-opacity=".14" stroke-width="2" aria-hidden="true">
     <path d="M-60 16h520v168H-60zM200 16v168M-60 52c62 0 84 20 84 48s-22 48-84 48M460 52c-62 0-84 20-84 48s22 48 84 48" /><circle cx="200" cy="100" r="38" />
   </svg>
@@ -110,7 +110,7 @@
 {/if}
 
 <style>
-  header { position: relative; background: var(--brand); color: #fff; overflow: hidden; }
+  header { position: relative; background: var(--hero); color: #fff; overflow: hidden; }
   header svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .in { position: relative; max-width: 560px; margin: 0 auto; padding: 22px 16px 46px; display: flex; align-items: center; gap: 16px; }
   .in img { width: 136px; height: 136px; flex: none; }
@@ -118,10 +118,19 @@
   main { position: relative; margin-top: -24px; background: var(--bg); border-radius: 26px 26px 0 0; padding-top: 24px; }
   .pad { padding-bottom: 170px; }
   .own { display: grid; gap: 10px; }
-  .own a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 18px; text-decoration: none; }
+  .own a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; text-decoration: none; }
   .q { font-size: 1.3rem; }
   .admin { justify-self: center; padding: 12px; }
-  .bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px #1f1f1f14; z-index: 3; }
+  .bar { position: fixed; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px #1f1f1f14; z-index: 3; }
   .barin { max-width: 560px; margin: 0 auto; padding: 14px 16px 18px; display: grid; gap: 12px; }
   .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--fill); border-radius: 18px; padding: 14px 16px; }
+  .look2 { background: #131312; }
+  .look2 .in { flex-direction: column; text-align: center; padding-top: 26px; gap: 8px; }
+  .look2 .in img { width: 190px; height: 190px; }
+  .look2 + main { background: none; border-radius: 0; }
+  .look3 { background: var(--gold); color: var(--on-gold); }
+  .look2 svg, .look3 svg { display: none; }
+  .look3 .in { flex-direction: row-reverse; justify-content: space-between; padding: 20px 16px 24px; }
+  .look3 .in h1 { color: inherit; font-size: 2.3rem; line-height: 1.02; }
+  .look3 + main { margin-top: 0; border-radius: 0; }
 </style>

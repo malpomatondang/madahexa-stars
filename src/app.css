@@ -5,8 +5,17 @@
 :root {
   color-scheme: light;
   --ink: #1d1d1b; --muted: #65625b; --line: #e6e3dc; --bg: #faf9f6; --card: #fff; --fill: #f1efe9;
-  --brand: #1f1f1f; --gold: #dbb96a; --bad: #b42318; --ok: #17704a;
+  --brand: #1f1f1f; --on-brand: #fff; --hero: #1f1f1f; --gold: #dbb96a; --on-gold: #1d1d1b; --field: #c9c5bb; --seg: #fff; --bad-bg: #fdecea; --dot: #d9d5cb; --bad: #b42318; --ok: #17704a;
 }
+/* Tampilan 2, Malam: gelap dan emas seperti logo. */
+:root[data-look='2'] {
+  color-scheme: dark;
+  --ink: #f7f3ea; --muted: #b8b1a3; --line: #3a3731; --bg: #131312; --card: #1f1e1c; --fill: #2b2926;
+  --brand: #dbb96a; --on-brand: #1d1d1b; --hero: #262522; --field: #5b564c; --seg: #4b473e;
+  --bad: #ff9c91; --bad-bg: #40211d; --ok: #7ed3a6; --dot: #4b473e;
+}
+/* Tampilan 3, Emas: kepala emas, jam diringkas per waktu. */
+:root[data-look='3'] { --bg: #fff; --fill: #f4f1ea; }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.5 'Plus Jakarta Sans Variable', system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 h1, h2, h3, p { margin: 0; }
@@ -27,18 +36,18 @@ button { cursor: pointer; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .big { font-size: 1.5rem; font-weight: 750; line-height: 1.2; letter-spacing: -.02em; }
 label { display: grid; gap: 6px; font-size: .9rem; font-weight: 600; }
-input, select, textarea { width: 100%; min-height: 50px; padding: 11px 14px; border: 1px solid #c9c5bb; border-radius: 14px; background: #fff; font-size: 1rem; font-weight: 500; }
+input, select, textarea { width: 100%; min-height: 50px; padding: 11px 14px; border: 1px solid var(--field); border-radius: 14px; background: var(--card); font-size: 1rem; font-weight: 500; }
 input[type='file'] { padding: 12px; }
 .btn { min-height: 50px; padding: 12px 18px; border: 0; border-radius: 14px; background: var(--fill); color: var(--ink); font-weight: 700; text-decoration: none; text-align: center; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.btn.primary { background: var(--brand); color: #fff; }
-.btn.danger { background: #fdeceA; color: var(--bad); }
+.btn.primary { background: var(--brand); color: var(--on-brand); }
+.btn.danger { background: var(--bad-bg); color: var(--bad); }
 .btn:active { transform: scale(.98); }
 .btn:disabled { opacity: .5; cursor: default; }
 .error { color: var(--bad); font-weight: 600; }
 .success { color: var(--ok); font-weight: 600; }
 .tag { padding: 4px 10px; border-radius: 99px; font-size: .82rem; font-weight: 700; background: var(--fill); white-space: nowrap; }
-.tag.ok { background: #dcf1e4; color: #0d5535; } .tag.wait { background: #f7e9c4; color: #5a4310; } .tag.bad { background: #fdeceA; color: var(--bad); }
+.tag.ok { background: #dcf1e4; color: #0d5535; } .tag.wait { background: #f7e9c4; color: #5a4310; } .tag.bad { background: var(--bad-bg); color: var(--bad); }
 .seg { display: flex; gap: 4px; padding: 4px; background: var(--fill); border-radius: 16px; }
 .seg button { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: none; font-weight: 600; color: var(--muted); }
-.seg [aria-pressed='true'] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px #1d1d1b26; }
+.seg [aria-pressed='true'] { background: var(--seg); color: var(--ink); box-shadow: 0 1px 3px #1d1d1b26; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

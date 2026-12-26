@@ -1,6 +1,6 @@
 <script>
   import '../src/app.css';
-  import { nav, wa } from '$lib/session.svelte.js';
+  import { nav, wa, look } from '$lib/session.svelte.js';
   import { who, reset, simulate, onDemoLogout } from '$lib/backend.js';
   import Sheet from '$lib/Sheet.svelte';
   import Home from '$lib/views/Home.svelte';
@@ -28,6 +28,12 @@
     path = r === 'pelanggan' ? last : '/admin';
     window.scrollTo(0, 0);
   }
+  const KEY = 'madahexa-demo-tampilan';
+  try { look.id = Number(localStorage.getItem(KEY)) || 1; } catch { /* pakai tampilan 1 */ }
+  $effect(() => {
+    document.documentElement.dataset.look = look.id;
+    try { localStorage.setItem(KEY, look.id); } catch { /* demo tetap jalan */ }
+  });
   nav.go = go;
   onDemoLogout(() => be('pelanggan'));
   function click(e) {
@@ -44,6 +50,9 @@
     <div class="seg" role="group" aria-label="Lihat sebagai">
       {#each [['pelanggan', 'Pelanggan'], ['pemilik', 'Malpo'], ['penjaga', 'Penjaga']] as [r, l] (r)}<button aria-pressed={role === r} onclick={() => be(r)}>{l}</button>{/each}
     </div>
+    <div class="row"><span>Tampilan</span><div class="seg" style="flex:1" role="group" aria-label="Tampilan">
+      {#each [[1, 'Terang'], [2, 'Malam'], [3, 'Emas']] as [n, l] (n)}<button aria-pressed={look.id === n} onclick={() => (look.id = n)}>{l}</button>{/each}
+    </div></div>
   </div>
 </div>
 
@@ -70,7 +79,8 @@
   .demo > div { max-width: 560px; margin: 0 auto; padding: 8px 16px 12px; display: grid; gap: 6px; font-size: .85rem; }
   .demo .seg { background: #3a3936; }
   .demo .seg button { color: #e6e3dc; }
-  .demo .seg [aria-pressed='true'] { color: var(--ink); }
+  .demo .seg [aria-pressed='true'] { background: #fff; color: #1d1d1b; }
+  .demo .row .seg button { min-height: 36px; }
   .r { white-space: nowrap; border: 0; background: none; color: #fff; text-decoration: underline; min-height: 36px; }
-  .bubble { background: #dcf1e4; border-radius: 4px 18px 18px 18px; padding: 14px 16px; }
+  .bubble { background: #dcf1e4; color: #1d1d1b; border-radius: 4px 18px 18px 18px; padding: 14px 16px; }
 </style>
