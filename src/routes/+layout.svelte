@@ -1,8 +1,10 @@
 <script>
-  import '@fontsource-variable/saira';
   import '../app.css';
-  import { ready } from '$lib/api.js';
+  import { goto } from '$app/navigation';
+  import { ready } from '$lib/backend.js';
+  import { nav } from '$lib/session.svelte.js';
   let { children } = $props();
+  nav.go = goto;
 </script>
 
 <svelte:head><title>Madahexa Stars</title></svelte:head>

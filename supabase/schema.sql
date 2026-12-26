@@ -14,11 +14,15 @@ create table public.settings (
   night_start int not null default 18 check (night_start between 1 and 24),
   is_closed boolean not null default false,
   closed_note text not null default '',
+  closed_from date,
+  closed_until date, -- tanggal buka lagi; kosong berarti belum ditentukan
   whatsapp text not null default '',
   payment_info text not null default '',
   address text not null default '',
   qris_image text not null default '' check (qris_image = '' or (qris_image like 'data:image/%' and length(qris_image) < 700000)),
-  check (day_start < night_start)
+  check (day_start < night_start),
+  check (not is_closed or closed_from is not null),
+  check (closed_until > closed_from)
 );
 insert into public.settings (id) values (1);
 
@@ -29,6 +33,7 @@ create table public.bookings (
   hours int not null check (hours between 1 and 24),
   ends_at timestamp not null generated always as (starts_at + make_interval(hours => hours)) stored,
   customer_name text not null check (char_length(customer_name) between 2 and 60),
+  origin text not null default '' check (char_length(origin) <= 60),
   phone text not null,
   total int not null check (total >= 0),
   status text not null default 'menunggu' check (status in ('menunggu', 'disetujui', 'ditolak', 'batal')),
@@ -110,7 +115,7 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function public.create_booking(
-  p_start timestamp, p_hours int, p_name text, p_phone text
+  p_start timestamp, p_hours int, p_name text, p_origin text, p_phone text
 ) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -119,6 +124,7 @@ declare
   v_now timestamp := now() at time zone 'Asia/Jakarta';
   v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
   v_name text := btrim(coalesce(p_name, ''));
+  v_origin text := btrim(coalesce(p_origin, ''));
   v_code text := 'MS' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 begin
   select * into s from public.settings where id = 1;
@@ -128,8 +134,11 @@ begin
   if p_hours is null or p_hours < 1 or p_hours > (case when v_admin then 24 else 6 end) then raise exception 'DURASI_TIDAK_VALID'; end if;
   if char_length(v_name) not between 2 and 60 then raise exception 'NAMA_TIDAK_VALID'; end if;
 
+  if char_length(v_origin) > 60 or (not v_admin and char_length(v_origin) < 2) then raise exception 'ASAL_TIDAK_VALID'; end if;
+
   if not v_admin then
-    if s.is_closed then raise exception 'SEDANG_TUTUP'; end if;
+    if s.is_closed and p_start + make_interval(hours => p_hours) > s.closed_from
+       and (s.closed_until is null or p_start < s.closed_until) then raise exception 'SEDANG_TUTUP'; end if;
     if v_phone !~ '^628\d{7,12}$' then raise exception 'NOMOR_TIDAK_VALID'; end if;
     if p_start <= v_now then raise exception 'JAM_SUDAH_LEWAT'; end if;
     if p_start >= v_now::date + 31 then raise exception 'TERLALU_JAUH'; end if;
@@ -144,8 +153,8 @@ begin
     end if;
   end if;
 
-  insert into public.bookings (code, starts_at, hours, customer_name, phone, total, status)
-  values (v_code, p_start, p_hours, v_name, v_phone,
+  insert into public.bookings (code, starts_at, hours, customer_name, origin, phone, total, status)
+  values (v_code, p_start, p_hours, v_name, v_origin, v_phone,
           public.hitung_harga(p_start, p_hours),
           case when v_admin then 'disetujui' else 'menunggu' end);
   if v_admin then perform public.tolak_yang_bentrok(v_code); end if;
@@ -157,7 +166,7 @@ end $$;
 create function public.get_booking(p_code text) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(
-    'code', b.code, 'customer_name', b.customer_name, 'starts_at', b.starts_at, 'hours', b.hours,
+    'code', b.code, 'customer_name', b.customer_name, 'origin', b.origin, 'starts_at', b.starts_at, 'hours', b.hours,
     'total', b.total, 'paid', public.booking_paid(b.id), 'status', b.status)
   from public.bookings b where b.code = upper(btrim(p_code));
 $$;
@@ -183,11 +192,19 @@ begin
   if not found then raise exception 'SUDAH_DIPROSES'; end if;
 end $$;
 
-create function public.set_closed(p_closed boolean, p_note text) returns void
+create function public.set_closed(p_closed boolean, p_note text, p_from date, p_until date) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'BUKAN_ADMIN'; end if;
-  update public.settings set is_closed = p_closed, closed_note = left(coalesce(p_note, ''), 200) where id = 1;
+  if not p_closed then
+    update public.settings set is_closed = false, closed_note = '', closed_from = null, closed_until = null where id = 1;
+    return;
+  end if;
+  if char_length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'ALASAN_KOSONG'; end if;
+  if p_from is null or p_until <= p_from or p_until <= (now() at time zone 'Asia/Jakarta')::date then
+    raise exception 'TANGGAL_TIDAK_VALID';
+  end if;
+  update public.settings set is_closed = true, closed_note = left(btrim(p_note), 200), closed_from = p_from, closed_until = p_until where id = 1;
 end $$;
 
 create function public.admin_pay(p_id uuid, p_amount int, p_method text, p_date date) returns void
@@ -202,6 +219,28 @@ begin
   end if;
   insert into public.kas (kind, category, amount, trx_date, method, note, booking_id)
   values ('masuk', 'Sewa lapangan', p_amount, p_date, p_method, b.code || ' ' || b.customer_name, p_id);
+end $$;
+
+-- Pindah jam: DP ikut. Harga dihitung ulang, dan kelebihan bayar dicatat sebagai pengembalian.
+create function public.admin_move(p_id uuid, p_start timestamp, p_hours int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings; v_total int; v_over int;
+begin
+  if not public.is_admin() then raise exception 'BUKAN_ADMIN'; end if;
+  if p_start is null or p_start <> date_trunc('hour', p_start) then raise exception 'JAM_TIDAK_VALID'; end if;
+  if p_hours is null or p_hours not between 1 and 24 then raise exception 'DURASI_TIDAK_VALID'; end if;
+  select * into b from public.bookings where id = p_id for update;
+  if not found or b.status <> 'disetujui' then raise exception 'SUDAH_DIPROSES'; end if;
+  v_total := public.hitung_harga(p_start, p_hours);
+  v_over := public.booking_paid(p_id) - v_total;
+  update public.bookings set starts_at = p_start, hours = p_hours, total = v_total where id = p_id;
+  if v_over > 0 then
+    insert into public.kas (kind, category, amount, note, booking_id)
+    values ('keluar', 'Pengembalian uang', v_over, b.code || ' ' || b.customer_name || ' pindah jam', p_id);
+  end if;
+  perform public.tolak_yang_bentrok(b.code);
+exception when exclusion_violation then
+  raise exception 'JAM_TERISI';
 end $$;
 
 create function public.admin_cancel(p_id uuid, p_refund boolean) returns void
@@ -245,7 +284,7 @@ grant select, insert, delete on public.kas to authenticated;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.get_busy(timestamp, timestamp), public.get_booking(text),
-  public.create_booking(timestamp, int, text, text) to anon, authenticated;
+  public.create_booking(timestamp, int, text, text, text) to anon, authenticated;
 grant execute on function public.is_admin(), public.is_owner(), public.my_role(), public.paid(public.bookings),
-  public.admin_approve(uuid), public.admin_reject(uuid), public.set_closed(boolean, text), public.admin_cancel(uuid, boolean),
+  public.admin_approve(uuid), public.admin_reject(uuid), public.admin_move(uuid, timestamp, int), public.set_closed(boolean, text, date, date), public.admin_cancel(uuid, boolean),
   public.admin_pay(uuid, int, text, date) to authenticated;

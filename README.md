@@ -31,3 +31,9 @@ Buka `/admin`, masuk, lalu isi nomor WhatsApp, rekening, gambar QRIS, dan alamat
 
     npm install
     npm run dev
+
+## Demo dengan data contoh
+
+    npm run demo
+
+Demo memakai tampilan yang sama dengan aplikasi asli, tetapi datanya contoh dan tidak memerlukan Supabase.
