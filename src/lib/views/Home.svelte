@@ -48,6 +48,7 @@
   }
 </script>
 
+<div class="home">
 <header>
   <svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#dbb96a" stroke-opacity=".14" stroke-width="2" aria-hidden="true">
     <path d="M-60 16h520v168H-60zM200 16v168M-60 52c62 0 84 20 84 48s-22 48-84 48M460 52c-62 0-84 20-84 48s22 48 84 48" /><circle cx="200" cy="100" r="38" />
@@ -85,6 +86,7 @@
   {/if}
   <a class="muted admin" href="/admin">Masuk admin</a>
 </main>
+</div>
 
 {#if start && !open}
   <div class="bar">
@@ -124,4 +126,16 @@
   .bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px #1f1f1f14; z-index: 3; }
   .barin { max-width: 560px; margin: 0 auto; padding: 14px 16px 18px; display: grid; gap: 12px; }
   .sum { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--fill); border-radius: 18px; padding: 14px 16px; }
+  @media (min-width: 960px) {
+    .home { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
+    header { position: sticky; top: 0; height: 100vh; display: grid; place-items: center; }
+    .in { flex-direction: column; text-align: center; gap: 20px; padding: 32px; }
+    .in img { width: 250px; height: 250px; }
+    .in h1 { font-size: 2.2rem; }
+    header svg { opacity: .55; }
+    main { width: 100%; max-width: 860px; justify-self: center; margin-top: 0; border-radius: 0; padding: 40px 40px 48px; }
+    .pad { padding-bottom: 130px; }
+    .bar { left: 360px; }
+    .barin { max-width: 860px; grid-template-columns: 1fr auto; align-items: center; gap: 24px; padding: 16px 40px; }
+  }
 </style>

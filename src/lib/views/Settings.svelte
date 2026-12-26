@@ -68,11 +68,12 @@
   }
 </script>
 
-<main class="wrap">
+<main class="wrap wide">
   <h1>Pengaturan</h1>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if saved}<p class="success" role="status">{saved}</p>{/if}
   {#if s}
+    <div class="cols" class:solo={!session.owner}>
     <section class="card">
       <div class="row between"><h2>Tutup sementara</h2><span class="tag {closed ? 'bad' : 'ok'}">{closed ? (closed.now ? 'Sedang tutup' : 'Terjadwal') : 'Buka'}</span></div>
       {#if closed}
@@ -92,7 +93,7 @@
       {/if}
     </section>
     {#if session.owner}
-      <form class="stack" onsubmit={submit}>
+      <form class="stack main" onsubmit={submit}>
         <section class="card">
           <h2>Tarif per jam</h2>
           <div class="two">
@@ -120,11 +121,16 @@
         <label>{qris ? 'Ganti gambar' : 'Pilih gambar'}<input type="file" accept="image/*" onchange={upload} /></label>
       </section>
     {/if}
+    </div>
   {/if}
   <button class="btn" onclick={() => api.logout()}>Keluar dari akun</button>
 </main>
 
 <style>
+  @media (min-width: 960px) {
+    .main { grid-column: 2; grid-row: 1 / span 3; }
+    .solo { grid-template-columns: minmax(0, 560px); }
+  }
   .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
   .check input { width: 24px; height: 24px; min-height: 0; accent-color: var(--brand); }
   input:disabled { background: var(--fill); color: var(--muted); }

@@ -105,11 +105,13 @@
   {:else}<span class="tag wait">Belum bayar</span>{/if}
 {/snippet}
 
-<main class="wrap">
+<main class="wrap wide">
   <div class="row between"><h1>Jadwal</h1><button class="bell" aria-pressed={sound.on} aria-label="Bunyi permintaan baru" onclick={toggle}><Icon name={sound.on ? 'bell' : 'mute'} size={20} />{sound.on ? 'Bunyi' : 'Senyap'}</button><button class="btn primary" onclick={() => { adding = true; error = ''; }}><Icon name="plus" size={18} />Tambah</button></div>
   {#if error && !picked && !adding}<p class="error" role="alert">{error}</p>{/if}
   {#if settings}<ClosedNotice {settings} />{/if}
 
+  <div class="cols">
+  <div class="col">
   {#if waiting.length}
     <section class="stack">
       <h2>{waiting.length} permintaan baru</h2>
@@ -127,8 +129,12 @@
         </article>
       {/each}
     </section>
+  {:else if !loading}
+    <div class="only-wide"><h2>Permintaan baru</h2><p class="empty" style="margin-top:14px">Belum ada permintaan baru.</p></div>
   {/if}
+  </div>
 
+  <div class="col">
   <DayStrip value={day} back={14} onpick={(d) => { day = d; error = ''; load(); }} />
   <section class="stack">
     <div class="row between"><h2>{tanggal(parse(day))}</h2><span class="muted">{active.length ? `${active.length} booking, ${active.reduce((n, b) => n + b.hours, 0)} jam` : ''}</span></div>
@@ -141,6 +147,8 @@
       {:else}<p class="empty">Belum ada booking di tanggal ini.</p>{/each}
     {/if}
   </section>
+  </div>
+  </div>
 </main>
 
 {#if picked}
@@ -211,6 +219,7 @@
   .req { border: 2px solid var(--gold); }
   .name { font-size: 1.1rem; }
   .item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px 16px; }
+  @media (hover: hover) { .item:hover { border-color: var(--ink); } }
   .item.off { background: none; color: var(--muted); }
   .item.off b { text-decoration: line-through; font-weight: 600; }
   .empty { background: var(--fill); border-radius: 18px; padding: 24px 16px; text-align: center; color: var(--muted); }

@@ -64,14 +64,17 @@
 <svelte:window onpointerup={() => { if (phase === 'admin') unlock(); }} />
 
 {#if phase === 'admin'}
+  <div class="shell">
   <div class="page">{@render children()}</div>
   <nav>
+    <img class="only-wide" src={logo} alt="Madahexa Stars" width="120" height="120" />
     <div>
       {#each links as [href, label, icon] (href)}
         <a {href} aria-current={path.replace(/\/$/, '') === href ? 'page' : undefined}><span><Icon name={icon} />{#if href === '/admin' && session.requests}<em aria-label="{session.requests} permintaan baru">{session.requests}</em>{/if}</span>{label}</a>
       {/each}
     </div>
   </nav>
+  </div>
 {:else}
   <main class="wrap" style="max-width:420px">
     <a href="/" class="row" style="min-height:44px;font-weight:700;color:var(--ink);text-decoration:none;gap:4px"><Icon name="left" />Jadwal lapangan</a>
@@ -105,4 +108,17 @@
   em { position: absolute; top: -4px; right: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--bad); color: #fff; font-size: .75rem; line-height: 20px; font-weight: 700; font-style: normal; text-align: center; }
   a[aria-current] { color: var(--ink); }
   a[aria-current] span { background: var(--gold); }
+  @media (min-width: 960px) {
+    .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+    .page { padding-bottom: 0; grid-column: 2; grid-row: 1; }
+    nav { grid-column: 1; grid-row: 1; position: sticky; top: 0; height: 100vh; border-top: 0; border-right: 1px solid var(--line); padding: 24px 14px; }
+    nav img { margin: 0 auto 24px; }
+    nav div { grid-template-columns: 1fr; gap: 6px; }
+    a { grid-template-columns: 40px 1fr; justify-items: start; align-items: center; gap: 8px; font-size: 1rem; padding: 8px 10px; border-radius: 14px; }
+    a:hover { background: var(--fill); }
+    a span { width: 40px; }
+    a[aria-current] { background: var(--gold); }
+    a[aria-current] span { background: none; }
+    em { right: -4px; }
+  }
 </style>

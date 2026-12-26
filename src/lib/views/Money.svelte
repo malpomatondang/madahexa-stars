@@ -73,11 +73,13 @@
   }
 </script>
 
-<main class="wrap">
+<main class="wrap wide">
   <div class="row between"><h1>Keuangan</h1><button class="btn primary" onclick={() => { adding = true; error = ''; }}><Icon name="plus" size={18} />Catat</button></div>
   <div class="month"><button aria-label="Bulan sebelumnya" onclick={() => move(-1)}><Icon name="left" /></button><b>{bulan(parse(month + '-01'))}</b><button aria-label="Bulan berikutnya" onclick={() => move(1)}><Icon name="right" /></button></div>
   {#if error && !adding && !picked}<p class="error" role="alert">{error}</p>{/if}
 
+  <div class={session.owner ? 'cols' : ''} style={session.owner ? '' : 'display:contents'}>
+  <div class="col">
   {#if session.owner}
     <section class="profit" class:dim={loading}>
       <p>{masuk < keluar ? 'Rugi bulan ini' : 'Laba bulan ini'}</p>
@@ -94,6 +96,7 @@
   {:else}
     <p class="muted">Kamu melihat catatan yang kamu buat sendiri.</p>
   {/if}
+  </div>
 
   <section class="stack">
     <div class="row between"><h2>Catatan</h2>{#if session.owner}<button class="btn" disabled={!rows.length} onclick={csv}>Unduh CSV</button>{/if}</div>
@@ -111,6 +114,7 @@
       </div>
     {/if}
   </section>
+  </div>
 </main>
 
 {#if adding}
@@ -159,5 +163,6 @@
   .list button { width: 100%; border: 0; background: none; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
   .list button + button { border-top: 1px solid var(--line); }
   .list button > b { white-space: nowrap; }
+  @media (hover: hover) { .list button:hover:not(.still) { background: var(--fill); } }
   .still { cursor: default; }
 </style>

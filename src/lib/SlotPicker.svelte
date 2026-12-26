@@ -36,12 +36,24 @@
   }
   onMount(refresh);
 
+  // Di laptop, pelanggan melihat 24 jam sekaligus. Di HP dan di panel admin tetap per Siang/Malam.
+  const media = window.matchMedia('(min-width: 960px)');
+  let wide = $state(media.matches);
+  onMount(() => {
+    const change = () => (wide = media.matches);
+    media.addEventListener('change', change);
+    return () => media.removeEventListener('change', change);
+  });
+  const all = $derived(wide && !admin);
+
   const at = (d, lock) => busy.some(([a, b, locked]) => locked === lock && d.getTime() >= a && d.getTime() < b);
   const taken = (d) => at(d, true);
   const closed = (d) => !admin && closedAt(settings, d);
   const free = (d) => !taken(d) && !closed(d) && (admin ? addHours(d, 1) > nowWib() : d > nowWib());
   const slots = $derived(Array.from({ length: 24 }, (_, h) => addHours(startOfDay(parse(day)), h)));
-  const groups = $derived(part === 'siang'
+  const groups = $derived(all
+    ? [['Dini hari', slots.slice(0, settings.day_start)], ['Siang', slots.slice(settings.day_start, settings.night_start)], ['Malam', slots.slice(settings.night_start)]].filter(([, l]) => l.length)
+    : part === 'siang'
     ? [['', slots.slice(settings.day_start, settings.night_start)]]
     : [['Dini hari', slots.slice(0, settings.day_start)], ['Malam', slots.slice(settings.night_start)]].filter(([, l]) => l.length));
 
@@ -57,6 +69,7 @@
 
 <DayStrip value={day} onpick={(d) => { day = d; start = null; busy = []; refresh(); }} />
 
+{#if !all}
 <div class="parts" role="group" aria-label="Siang atau malam">
   {#each [['siang', 'sun', 'Siang', settings.day_price], ['malam', 'moon', 'Malam', settings.night_price]] as [id, icon, name, price] (id)}
     <button type="button" class={id} aria-pressed={part === id} onclick={() => (part = id)}>
@@ -64,6 +77,7 @@
     </button>
   {/each}
 </div>
+{/if}
 
 {#if error}
   <p class="error" role="alert">{error}</p>
@@ -71,8 +85,8 @@
 {:else}
   {#each groups as [name, list] (name)}
     <section>
-      {#if name}<h3>{name}</h3>{/if}
-      <div class="slots" class:loading>
+      {#if name}<h3>{name}{#if all}<span>{rupiah(isDay(list[0].getUTCHours(), settings) ? settings.day_price : settings.night_price)}/jam</span>{/if}</h3>{/if}
+      <div class="slots" class:all class:loading>
         {#each list as s (s.getTime())}
           {@const on = start && s >= start && s < addHours(start, hours)}
           {@const ok = free(s)}
@@ -92,7 +106,10 @@
   .parts [aria-pressed='true'] { border-color: var(--brand); color: var(--ink); }
   .parts [aria-pressed='true'] :global(svg) { color: var(--brand); }
   section { display: grid; gap: 8px; }
-  h3 { font-size: .95rem; font-weight: 700; }
+  h3 { font-size: .95rem; font-weight: 700; display: flex; justify-content: space-between; }
+  h3 span { font-weight: 500; color: var(--muted); }
+  .slots.all { grid-template-columns: repeat(6, 1fr); }
+  @media (hover: hover) { .slots button:hover:not(:disabled, [aria-pressed='true']) { border-color: var(--ink); } }
   .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .loading { opacity: .5; }
   .slots button { min-height: 62px; border: 1px solid var(--line); border-radius: 16px; background: #fff; display: grid; place-content: center; justify-items: center; line-height: 1.3; }

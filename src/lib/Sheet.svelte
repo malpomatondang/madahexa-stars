@@ -17,5 +17,6 @@
   .in { padding: 18px 18px 26px; display: grid; gap: 16px; }
   h2 { font-size: 1.3rem; }
   .x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--fill); display: grid; place-items: center; flex: none; }
+  @media (min-width: 960px) { dialog { margin: auto; border-radius: 26px; } }
   @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 </style>
