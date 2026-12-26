@@ -1,6 +1,8 @@
 <script>
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { api } from '$lib/backend.js';
+  import { session } from '../session.svelte.js';
+  import { sound, toggle } from '../sound.svelte.js';
   import Icon from '../Icon.svelte';
   import Sheet from '../Sheet.svelte';
   import DayStrip from '../DayStrip.svelte';
@@ -19,7 +21,8 @@
   let busy = $state(false);
 
   let picked = $state.raw(null);
-  let mode = $state(''); // '' | bayar | batal
+  let mode = $state(''); // '' | bayar | pindah | batal
+  let moved = $state(false);
   let amount = $state(0);
   let method = $state('transfer');
   let paidOn = $state('');
@@ -33,7 +36,7 @@
   let phone = $state('');
 
   let token = 0;
-  async function load() {
+  async function load(quiet = false) {
     const mine = ++token;
     loading = true;
     try {
@@ -41,10 +44,13 @@
       const r = await Promise.all([api.settings(), api.day(toSql(from), toSql(addDays(from, 1))), api.requests(toSql(nowWib()))]);
       if (mine !== token) return;
       [settings, list, waiting] = r;
+      session.requests = waiting.length;
       if (picked) picked = list.find((b) => b.id === picked.id) ?? null;
-    } catch (e) { if (mine === token) error = e.message; } finally { if (mine === token) loading = false; }
+    } catch (e) { if (mine === token && quiet !== true) error = e.message; } finally { if (mine === token) loading = false; }
   }
   onMount(load);
+  // Ikut penyegaran otomatis dari Admin.svelte, kecuali saat ada proses yang sedang disimpan.
+  $effect(() => { if (session.tick) untrack(() => { if (!busy && !loading) load(true); }); });
   const active = $derived(list.filter((b) => b.status === 'disetujui'));
 
   async function act(job, keep = false) {
@@ -62,10 +68,23 @@
   function show(b) {
     picked = b;
     mode = '';
+    moved = false;
     error = '';
     amount = b.total - b.paid;
     method = 'transfer';
     paidOn = dayKey(nowWib());
+  }
+  async function move() {
+    const to = toSql(start);
+    const d = dayKey(start);
+    const id = picked.id;
+    if (await act(() => api.move(id, to, hours), true)) {
+      day = d;
+      start = null;
+      await load();
+      picked = list.find((b) => b.id === id) ?? null;
+      moved = true;
+    }
   }
   async function add(e) {
     e.preventDefault();
@@ -87,7 +106,7 @@
 {/snippet}
 
 <main class="wrap">
-  <div class="row between"><h1>Jadwal</h1><button class="btn primary" onclick={() => { adding = true; error = ''; }}><Icon name="plus" size={18} />Tambah</button></div>
+  <div class="row between"><h1>Jadwal</h1><button class="bell" aria-pressed={sound.on} aria-label="Bunyi permintaan baru" onclick={toggle}><Icon name={sound.on ? 'bell' : 'mute'} size={20} />{sound.on ? 'Bunyi' : 'Senyap'}</button><button class="btn primary" onclick={() => { adding = true; error = ''; }}><Icon name="plus" size={18} />Tambah</button></div>
   {#if error && !picked && !adding}<p class="error" role="alert">{error}</p>{/if}
   {#if settings}<ClosedNotice {settings} />{/if}
 
@@ -126,7 +145,7 @@
 
 {#if picked}
   {@const rest = picked.total - picked.paid}
-  <Sheet title={picked.customer_name} onclose={() => { picked = null; error = ''; }}>
+  <Sheet title={picked.customer_name} onclose={() => { picked = null; start = null; error = ''; }}>
     <div class="row between"><p>{tanggal(parse(picked.starts_at))}<br /><b>{rentang(parse(picked.starts_at), picked.hours)}</b></p>{@render tag(picked)}</div>
     <div class="facts"><div><span>Total</span><b>{rupiah(picked.total)}</b></div><div><span>Dibayar</span><b>{rupiah(picked.paid)}</b></div><div><span>Sisa</span><b>{rupiah(picked.status === 'disetujui' ? rest : 0)}</b></div></div>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -140,6 +159,15 @@
         <button class="btn primary" disabled={busy}>{amount === rest ? 'Simpan, lunas' : 'Simpan sebagai DP'}</button>
         <button type="button" class="btn" onclick={() => (mode = '')}>Kembali</button>
       </form>
+    {:else if mode === 'pindah'}
+      <SlotPicker {settings} admin moving={picked} bind:start bind:hours bind:max />
+      {#if start}
+        {@const total = harga(start, hours, settings)}
+        <div class="row between"><p>{tanggal(start)}<br /><b>{rentang(start, hours)}</b></p><Hours bind:hours {max} /></div>
+        <p>{#if picked.paid > total}Harga baru {rupiah(total)}. Kelebihan bayar <b>{rupiah(picked.paid - total)}</b> dikembalikan ke pelanggan dan dicatat sebagai pengeluaran.{:else if picked.paid === total}Harga baru {rupiah(total)}, sudah lunas.{:else}Harga baru {rupiah(total)}, sisa bayar <b>{rupiah(total - picked.paid)}</b>.{/if}</p>
+        <button class="btn primary" disabled={busy} onclick={move}>Pindahkan booking</button>
+      {/if}
+      <button class="btn" onclick={() => { mode = ''; start = null; }}>Kembali</button>
     {:else if mode === 'batal'}
       {#if picked.paid > 0}
         <p>Sudah ada pembayaran {rupiah(picked.paid)}. Uangnya bagaimana?</p>
@@ -151,8 +179,10 @@
       {/if}
       <button class="btn" onclick={() => (mode = '')}>Kembali</button>
     {:else}
+      {#if moved}<p class="success" role="status">Booking sudah dipindah. Kabari pelanggan lewat WhatsApp.</p>{/if}
       {#if picked.status === 'disetujui' && rest > 0}<button class="btn primary" onclick={() => { mode = 'bayar'; amount = rest; }}>Catat pembayaran</button>{/if}
-      {#if picked.phone}<WaButton phone={picked.phone} text={`Halo ${picked.customer_name}, soal booking ${picked.code} di Madahexa Stars.`} label="Hubungi di WhatsApp" />{/if}
+      {#if picked.phone}<WaButton phone={picked.phone} text={moved ? `Halo ${picked.customer_name}, booking ${picked.code} di Madahexa Stars sudah dipindah ke ${tanggal(parse(picked.starts_at))}, ${rentang(parse(picked.starts_at), picked.hours)}.${rest > 0 ? ` Sisa bayar ${rupiah(rest)}.` : ''}` : `Halo ${picked.customer_name}, soal booking ${picked.code} di Madahexa Stars.`} label={moved ? 'Kabari jadwal baru' : 'Hubungi di WhatsApp'} />{/if}
+      {#if picked.status === 'disetujui'}<button class="btn" onclick={() => { mode = 'pindah'; start = null; error = ''; }}>Pindah jam</button>{/if}
       {#if picked.status === 'disetujui'}<button class="btn danger" onclick={() => (mode = 'batal')}>Batalkan booking</button>{/if}
       {#if picked.origin}<p>Asal: {picked.origin}</p>{/if}
       <p class="muted">Kode {picked.code}{picked.phone ? `, ${picked.phone}` : ''}</p>
@@ -177,6 +207,7 @@
 {/if}
 
 <style>
+  .bell { margin-left: auto; min-height: 44px; border: 0; background: none; display: flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 600; color: var(--muted); }
   .req { border: 2px solid var(--gold); }
   .name { font-size: 1.1rem; }
   .item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px 16px; }

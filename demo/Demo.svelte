@@ -1,7 +1,7 @@
 <script>
   import '../src/app.css';
   import { nav, wa } from '$lib/session.svelte.js';
-  import { who, reset, onDemoLogout } from '$lib/backend.js';
+  import { who, reset, simulate, onDemoLogout } from '$lib/backend.js';
   import Sheet from '$lib/Sheet.svelte';
   import Home from '$lib/views/Home.svelte';
   import Booking from '$lib/views/Booking.svelte';
@@ -40,7 +40,7 @@
 
 <div class="demo">
   <div>
-    <div class="row between"><span>Demo, semua data contoh</span><button class="r" onclick={() => { reset(); last = '/'; be('pelanggan'); }}>Mulai ulang</button></div>
+    <div class="row between"><span>{role === 'pelanggan' ? 'Demo, semua data contoh' : 'Demo'}</span>{#if role !== 'pelanggan'}<button class="r" onclick={simulate}>Tiru pesanan masuk</button>{/if}<button class="r" onclick={() => { reset(); last = '/'; be('pelanggan'); }}>Mulai ulang</button></div>
     <div class="seg" role="group" aria-label="Lihat sebagai">
       {#each [['pelanggan', 'Pelanggan'], ['pemilik', 'Malpo'], ['penjaga', 'Penjaga']] as [r, l] (r)}<button aria-pressed={role === r} onclick={() => be(r)}>{l}</button>{/each}
     </div>
@@ -71,6 +71,6 @@
   .demo .seg { background: #3a3936; }
   .demo .seg button { color: #e6e3dc; }
   .demo .seg [aria-pressed='true'] { color: var(--ink); }
-  .r { border: 0; background: none; color: #fff; text-decoration: underline; min-height: 36px; }
+  .r { white-space: nowrap; border: 0; background: none; color: #fff; text-decoration: underline; min-height: 36px; }
   .bubble { background: #dcf1e4; border-radius: 4px 18px 18px 18px; padding: 14px 16px; }
 </style>

@@ -35,6 +35,18 @@ let d;
 try { d = JSON.parse(localStorage.getItem(KEY)); } catch { /* penyimpanan tidak tersedia */ }
 if (d?.day !== dayKey(nowWib())) d = seed();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* demo tetap jalan */ } };
+// Meniru pelanggan lain yang memesan saat admin membuka aplikasi.
+export function simulate() {
+  const t = startOfDay(nowWib());
+  for (let i = 2; i < 30; i++) for (const h of [20, 16, 19, 8]) {
+    const s = addHours(addDays(t, i), h);
+    const a = toSql(s), e = toSql(addHours(s, 1));
+    if (d.bookings.some((b) => ['menunggu', 'disetujui'].includes(b.status) && hit(b, a, e))) continue;
+    d.bookings.push({ id: uid(), code: 'MS' + uid(), starts_at: a, ends_at: e, hours: 1, customer_name: 'Hendra', origin: 'Kantor Contoh', phone: '6281255500777', total: harga(s, 1, d.settings), status: 'menunggu' });
+    save();
+    return;
+  }
+}
 export const reset = () => { d = seed(); save(); };
 
 export const who = { role: null };
@@ -83,6 +95,16 @@ export const api = Object.fromEntries(Object.entries({
     const b = find(id, 'disetujui');
     if (!(amount > 0) || amount > b.total - paid(id)) fail('NOMINAL_TIDAK_VALID');
     d.kas.push({ id: uid(), kind: 'masuk', category: 'Sewa lapangan', amount, trx_date: date, method, note: `${b.code} ${b.customer_name}`, booking_id: id, by: who.role });
+  },
+  move: (id, start, hours) => {
+    const b = find(id, 'disetujui');
+    const s = parse(start);
+    const end = toSql(addHours(s, hours));
+    if (d.bookings.some((x) => x !== b && x.status === 'disetujui' && hit(x, start, end))) fail('JAM_TERISI');
+    Object.assign(b, { starts_at: start, ends_at: end, hours, total: harga(s, hours, d.settings) });
+    const over = paid(id) - b.total;
+    if (over > 0) d.kas.push({ id: uid(), kind: 'keluar', category: 'Pengembalian uang', amount: over, trx_date: dayKey(nowWib()), method: 'tunai', note: `${b.code} ${b.customer_name} pindah jam`, booking_id: id, by: who.role });
+    clash(b);
   },
   cancel: (id, refund) => {
     const b = find(id, 'disetujui');

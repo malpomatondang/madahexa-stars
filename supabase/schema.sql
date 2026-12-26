@@ -221,6 +221,28 @@ begin
   values ('masuk', 'Sewa lapangan', p_amount, p_date, p_method, b.code || ' ' || b.customer_name, p_id);
 end $$;
 
+-- Pindah jam: DP ikut. Harga dihitung ulang, dan kelebihan bayar dicatat sebagai pengembalian.
+create function public.admin_move(p_id uuid, p_start timestamp, p_hours int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b public.bookings; v_total int; v_over int;
+begin
+  if not public.is_admin() then raise exception 'BUKAN_ADMIN'; end if;
+  if p_start is null or p_start <> date_trunc('hour', p_start) then raise exception 'JAM_TIDAK_VALID'; end if;
+  if p_hours is null or p_hours not between 1 and 24 then raise exception 'DURASI_TIDAK_VALID'; end if;
+  select * into b from public.bookings where id = p_id for update;
+  if not found or b.status <> 'disetujui' then raise exception 'SUDAH_DIPROSES'; end if;
+  v_total := public.hitung_harga(p_start, p_hours);
+  v_over := public.booking_paid(p_id) - v_total;
+  update public.bookings set starts_at = p_start, hours = p_hours, total = v_total where id = p_id;
+  if v_over > 0 then
+    insert into public.kas (kind, category, amount, note, booking_id)
+    values ('keluar', 'Pengembalian uang', v_over, b.code || ' ' || b.customer_name || ' pindah jam', p_id);
+  end if;
+  perform public.tolak_yang_bentrok(b.code);
+exception when exclusion_violation then
+  raise exception 'JAM_TERISI';
+end $$;
+
 create function public.admin_cancel(p_id uuid, p_refund boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare b public.bookings; v_paid int;
@@ -264,5 +286,5 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on function public.get_busy(timestamp, timestamp), public.get_booking(text),
   public.create_booking(timestamp, int, text, text, text) to anon, authenticated;
 grant execute on function public.is_admin(), public.is_owner(), public.my_role(), public.paid(public.bookings),
-  public.admin_approve(uuid), public.admin_reject(uuid), public.set_closed(boolean, text, date, date), public.admin_cancel(uuid, boolean),
+  public.admin_approve(uuid), public.admin_reject(uuid), public.admin_move(uuid, timestamp, int), public.set_closed(boolean, text, date, date), public.admin_cancel(uuid, boolean),
   public.admin_pay(uuid, int, text, date) to authenticated;

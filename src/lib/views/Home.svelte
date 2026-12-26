@@ -2,7 +2,8 @@
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
   import { nav } from '../session.svelte.js';
-  import { harga, rupiah, toSql, tanggal, rentang, closure } from '../time.js';
+  import { harga, rupiah, toSql, tanggal, rentang, closure, parse } from '../time.js';
+  import { mine, remember } from '../mine.js';
   import SlotPicker from '../SlotPicker.svelte';
   import ClosedNotice from '../ClosedNotice.svelte';
   import Hours from '../Hours.svelte';
@@ -21,12 +22,14 @@
   let sending = $state(false);
   let formError = $state('');
   let picker = $state();
+  let own = $state.raw([]);
 
   async function load() {
     error = '';
     try { settings = await api.settings(); } catch (e) { error = e.message; }
   }
-  onMount(load);
+  onMount(() => { load(); mine().then((l) => (own = l)).catch(() => {}); });
+  const label = (b) => b.status === 'menunggu' ? ['wait', 'Menunggu'] : b.status === 'ditolak' ? ['bad', 'Ditolak'] : b.status === 'batal' ? ['bad', 'Batal'] : b.paid >= b.total ? ['ok', 'Lunas'] : ['ok', 'Disetujui'];
 
   async function submit(e) {
     e.preventDefault();
@@ -34,7 +37,9 @@
     sending = true;
     formError = '';
     try {
-      nav.go(`/booking/${await api.create(toSql(start), hours, name, origin, phone)}`);
+      const code = await api.create(toSql(start), hours, name, origin, phone);
+      remember(code);
+      nav.go(`/booking/${code}`);
     } catch (err) {
       formError = err.message;
       await picker?.refresh();
@@ -64,6 +69,15 @@
   {:else if !settings}
     <p class="muted">Memuat jadwal…</p>
   {:else}
+    {#if own.length}
+      <section class="own">
+        <h2>Booking kamu</h2>
+        {#each own as b (b.code)}
+          {@const [tone, word] = label(b)}
+          <a href="/booking/{b.code}"><span>{tanggal(parse(b.starts_at))}<br /><b>{rentang(parse(b.starts_at), b.hours)}</b></span><span class="tag {tone}">{word}</span></a>
+        {/each}
+      </section>
+    {/if}
     <ClosedNotice {settings} />
     <h2 class="q">Mau main kapan?</h2>
     {#if formError && !open}<p class="error" role="alert">{formError}</p>{/if}
@@ -103,6 +117,8 @@
   .in h1 { font-size: 1.75rem; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
   main { position: relative; margin-top: -24px; background: var(--bg); border-radius: 26px 26px 0 0; padding-top: 24px; }
   .pad { padding-bottom: 170px; }
+  .own { display: grid; gap: 10px; }
+  .own a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 18px; text-decoration: none; }
   .q { font-size: 1.3rem; }
   .admin { justify-self: center; padding: 12px; }
   .bar { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px #1f1f1f14; z-index: 3; }

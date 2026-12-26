@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { api } from '$lib/backend.js';
+  import { api, demo } from '$lib/backend.js';
   import logo from '../assets/logo.webp';
   import Icon from '../Icon.svelte';
   import WaButton from '../WaButton.svelte';
@@ -13,20 +13,25 @@
   let loading = $state(true);
   let error = $state('');
 
-  async function load() {
-    loading = true;
+  async function load(quiet = false) {
+    loading = quiet !== true;
     error = '';
     try {
       [b, settings] = await Promise.all([api.booking(code), api.settings()]);
       if (b?.status === 'disetujui') qris = await api.qris();
-    } catch (e) { error = e.message; } finally { loading = false; }
+    } catch (e) { if (quiet !== true) error = e.message; } finally { loading = false; }
   }
-  onMount(load);
+  // Segarkan sendiri selama masih menunggu persetujuan.
+  onMount(() => {
+    load();
+    const timer = setInterval(() => { if (b?.status === 'menunggu' && !loading && !document.hidden) load(true); }, 20000);
+    return () => clearInterval(timer);
+  });
 
   const rest = $derived(b ? b.total - b.paid : 0);
   const off = $derived(b?.status === 'batal' || b?.status === 'ditolak');
   const step = $derived(!b ? 0 : b.status === 'menunggu' ? 1 : rest > 0 ? 2 : 3);
-  const text = $derived(b && `Halo admin Madahexa Stars, saya ${b.customer_name}${b.origin ? ` dari ${b.origin}` : ''}.\nKode booking: ${b.code}\nJadwal: ${tanggal(parse(b.starts_at))}, ${rentang(parse(b.starts_at), b.hours)}\nTotal: ${rupiah(b.total)}` + (b.status === 'menunggu' ? '\nMohon disetujui ya.' : ''));
+  const text = $derived(b && `Halo admin Madahexa Stars, saya ${b.customer_name}${b.origin ? ` dari ${b.origin}` : ''}.\nKode booking: ${b.code}\nJadwal: ${tanggal(parse(b.starts_at))}, ${rentang(parse(b.starts_at), b.hours)}\nTotal: ${rupiah(b.total)}` + `\nCek status: ${demo ? 'https://alamat-aplikasi' : location.origin}/booking/${b.code}` + (b.status === 'menunggu' ? '\nMohon disetujui ya.' : ''));
 </script>
 
 <main class="wrap">

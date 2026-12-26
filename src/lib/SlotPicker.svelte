@@ -6,10 +6,13 @@
   import DayStrip from './DayStrip.svelte';
   import { nowWib, startOfDay, addHours, dayKey, toSql, parse, jam, isDay, rupiah, closedAt } from './time.js';
 
-  let { settings, start = $bindable(null), hours = $bindable(1), max = $bindable(1), admin = false } = $props();
+  let { settings, start = $bindable(null), hours = $bindable(1), max = $bindable(1), admin = false, moving = null } = $props();
 
-  let day = $state(dayKey(nowWib()));
-  let part = $state(isDay(nowWib().getUTCHours(), settings) ? 'siang' : 'malam');
+  // moving: booking yang sedang dipindah, jamnya sendiri dianggap kosong.
+  const own = moving && parse(moving.starts_at).getTime();
+  const first = moving && parse(moving.starts_at) > nowWib() ? parse(moving.starts_at) : nowWib();
+  let day = $state(dayKey(first));
+  let part = $state(isDay(first.getUTCHours(), settings) ? 'siang' : 'malam');
   let busy = $state.raw([]);
   let loading = $state(true);
   let error = $state('');
@@ -23,7 +26,7 @@
       const from = startOfDay(parse(day));
       const rows = await api.busy(toSql(from), toSql(addHours(from, 30)));
       if (mine !== token) return;
-      busy = rows.map((r) => [parse(r.starts_at).getTime(), parse(r.ends_at).getTime(), r.locked]);
+      busy = rows.map((r) => [parse(r.starts_at).getTime(), parse(r.ends_at).getTime(), r.locked]).filter(([a, , locked]) => !(locked && a === own));
       if (start && !free(start)) start = null;
     } catch (e) {
       if (mine === token) error = e.message;
@@ -47,7 +50,7 @@
     let n = 1;
     while (n < 6 && !taken(addHours(s, n)) && !closed(addHours(s, n))) n++;
     max = n;
-    hours = 1;
+    hours = Math.min(moving?.hours ?? 1, n);
     start = s;
   }
 </script>

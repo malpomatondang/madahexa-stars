@@ -6,6 +6,7 @@ const MESSAGES = {
   NOMOR_TIDAK_VALID: 'Nomor WhatsApp belum benar. Contoh: 081234567890.',
   NAMA_TIDAK_VALID: 'Isi nama 2 sampai 60 huruf.',
   ASAL_TIDAK_VALID: 'Isi asal pemesan, misalnya nama desa, sekolah, atau kantor.',
+  JAM_TIDAK_VALID: 'Pilih jam yang benar.',
   JAM_SUDAH_LEWAT: 'Jam itu sudah lewat. Pilih jam lain.',
   TERLALU_JAUH: 'Booking paling jauh 30 hari ke depan.',
   TERLALU_BANYAK: 'Nomor ini masih punya 2 permintaan yang belum dijawab. Hubungi admin dulu.',
