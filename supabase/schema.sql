@@ -14,11 +14,15 @@ create table public.settings (
   night_start int not null default 18 check (night_start between 1 and 24),
   is_closed boolean not null default false,
   closed_note text not null default '',
+  closed_from date,
+  closed_until date, -- tanggal buka lagi; kosong berarti belum ditentukan
   whatsapp text not null default '',
   payment_info text not null default '',
   address text not null default '',
   qris_image text not null default '' check (qris_image = '' or (qris_image like 'data:image/%' and length(qris_image) < 700000)),
-  check (day_start < night_start)
+  check (day_start < night_start),
+  check (not is_closed or closed_from is not null),
+  check (closed_until > closed_from)
 );
 insert into public.settings (id) values (1);
 
@@ -133,7 +137,8 @@ begin
   if char_length(v_origin) > 60 or (not v_admin and char_length(v_origin) < 2) then raise exception 'ASAL_TIDAK_VALID'; end if;
 
   if not v_admin then
-    if s.is_closed then raise exception 'SEDANG_TUTUP'; end if;
+    if s.is_closed and p_start + make_interval(hours => p_hours) > s.closed_from
+       and (s.closed_until is null or p_start < s.closed_until) then raise exception 'SEDANG_TUTUP'; end if;
     if v_phone !~ '^628\d{7,12}$' then raise exception 'NOMOR_TIDAK_VALID'; end if;
     if p_start <= v_now then raise exception 'JAM_SUDAH_LEWAT'; end if;
     if p_start >= v_now::date + 31 then raise exception 'TERLALU_JAUH'; end if;
@@ -187,11 +192,19 @@ begin
   if not found then raise exception 'SUDAH_DIPROSES'; end if;
 end $$;
 
-create function public.set_closed(p_closed boolean, p_note text) returns void
+create function public.set_closed(p_closed boolean, p_note text, p_from date, p_until date) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'BUKAN_ADMIN'; end if;
-  update public.settings set is_closed = p_closed, closed_note = left(coalesce(p_note, ''), 200) where id = 1;
+  if not p_closed then
+    update public.settings set is_closed = false, closed_note = '', closed_from = null, closed_until = null where id = 1;
+    return;
+  end if;
+  if char_length(btrim(coalesce(p_note, ''))) < 3 then raise exception 'ALASAN_KOSONG'; end if;
+  if p_from is null or p_until <= p_from or p_until <= (now() at time zone 'Asia/Jakarta')::date then
+    raise exception 'TANGGAL_TIDAK_VALID';
+  end if;
+  update public.settings set is_closed = true, closed_note = left(btrim(p_note), 200), closed_from = p_from, closed_until = p_until where id = 1;
 end $$;
 
 create function public.admin_pay(p_id uuid, p_amount int, p_method text, p_date date) returns void
@@ -251,5 +264,5 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on function public.get_busy(timestamp, timestamp), public.get_booking(text),
   public.create_booking(timestamp, int, text, text, text) to anon, authenticated;
 grant execute on function public.is_admin(), public.is_owner(), public.my_role(), public.paid(public.bookings),
-  public.admin_approve(uuid), public.admin_reject(uuid), public.set_closed(boolean, text), public.admin_cancel(uuid, boolean),
+  public.admin_approve(uuid), public.admin_reject(uuid), public.set_closed(boolean, text, date, date), public.admin_cancel(uuid, boolean),
   public.admin_pay(uuid, int, text, date) to authenticated;

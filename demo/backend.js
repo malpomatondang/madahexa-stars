@@ -4,7 +4,7 @@ import { nowWib, startOfDay, addDays, addHours, dayKey, toSql, parse, harga } fr
 
 export const demo = true;
 export const ready = true;
-const KEY = 'madahexa-demo-2';
+const KEY = 'madahexa-demo-3';
 const uid = () => Math.random().toString(16).slice(2, 10).toUpperCase().padEnd(8, '0');
 const fail = (m) => { throw new Error(explain({ message: m })); };
 const now = () => toSql(nowWib());
@@ -13,7 +13,7 @@ const ASAL = { 'Andi': 'Garuda FC', 'Budi': 'SMA Contoh', 'Rudi': 'Kantor Contoh
 
 function seed() {
   const t = startOfDay(nowWib());
-  const d = { day: dayKey(t), bookings: [], kas: [], settings: { day_price: 40000, night_price: 80000, day_start: 6, night_start: 18, is_closed: false, closed_note: '', whatsapp: '081255500000', payment_info: 'Bank Contoh 000-555-000\na.n. Madahexa Stars', address: '', qris_image: '' } };
+  const d = { day: dayKey(t), bookings: [], kas: [], settings: { day_price: 40000, night_price: 80000, day_start: 6, night_start: 18, is_closed: false, closed_note: '', closed_from: null, closed_until: null, whatsapp: '081255500000', payment_info: 'Bank Contoh 000-555-000\na.n. Madahexa Stars', address: '', qris_image: '' } };
   const book = (off, h, hours, customer_name, status, paid, method = 'transfer') => {
     const s = addHours(addDays(t, off), h);
     const b = { id: uid(), code: 'MS' + uid(), starts_at: toSql(s), ends_at: toSql(addHours(s, hours)), hours, customer_name, origin: ASAL[customer_name], phone: '6281255500' + String(100 + d.bookings.length), total: harga(s, hours, d.settings), status };
@@ -59,7 +59,8 @@ export const api = Object.fromEntries(Object.entries({
     if (name.length < 2) fail('NAMA_TIDAK_VALID');
     if (!admin && origin.length < 2) fail('ASAL_TIDAK_VALID');
     if (!admin) {
-      if (d.settings.is_closed) fail('SEDANG_TUTUP');
+      const c = d.settings;
+      if (c.is_closed && toSql(addHours(parse(start), hours)) > c.closed_from + 'T00:00:00' && (!c.closed_until || start < c.closed_until)) fail('SEDANG_TUTUP');
       if (!/^628\d{7,12}$/.test(p)) fail('NOMOR_TIDAK_VALID');
       if (start <= now()) fail('JAM_SUDAH_LEWAT');
       if (d.bookings.filter((b) => b.phone === p && b.status === 'menunggu' && b.ends_at > now()).length >= 2) fail('TERLALU_BANYAK');
@@ -89,7 +90,11 @@ export const api = Object.fromEntries(Object.entries({
     if (refund && n > 0) d.kas.push({ id: uid(), kind: 'keluar', category: 'Pengembalian uang', amount: n, trx_date: dayKey(nowWib()), method: 'tunai', note: `${b.code} ${b.customer_name}`, booking_id: id, by: who.role });
     b.status = 'batal';
   },
-  setClosed: (c, note) => { d.settings.is_closed = c; d.settings.closed_note = note; },
+  setClosed: (c, note, from, until) => {
+    if (c && note.trim().length < 3) fail('ALASAN_KOSONG');
+    if (c && (!from || (until && (until <= from || until <= dayKey(nowWib()))))) fail('TANGGAL_TIDAK_VALID');
+    Object.assign(d.settings, { is_closed: c, closed_note: note.trim(), closed_from: from, closed_until: until || null });
+  },
   saveSettings: (v) => { Object.assign(d.settings, v); },
   kas: (from, to) => d.kas.map((k, i) => [k, i]).filter(([k]) => k.trx_date >= from && k.trx_date < to && (who.role === 'pemilik' || k.by === who.role)).sort((a, b) => b[0].trx_date.localeCompare(a[0].trx_date) || b[1] - a[1]).map(([k]) => k),
   addKas: (r) => { d.kas.push({ ...r, id: uid(), booking_id: null, by: who.role }); },

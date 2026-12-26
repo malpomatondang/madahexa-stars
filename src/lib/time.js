@@ -40,3 +40,10 @@ export const waLink = (phone, text) => {
   if (p.startsWith('0')) p = '62' + p.slice(1);
   return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
 };
+
+// Tutup sementara: berlaku mulai closed_from sampai sebelum closed_until (tanggal buka lagi).
+export const closedAt = (s, d) => s.is_closed && dayKey(d) >= s.closed_from && (!s.closed_until || dayKey(d) < s.closed_until);
+export function closure(s) {
+  if (!s?.is_closed || (s.closed_until && s.closed_until <= dayKey(nowWib()))) return null;
+  return { now: closedAt(s, nowWib()), from: tanggal(parse(s.closed_from)), until: s.closed_until ? tanggal(parse(s.closed_until)) : 'Belum ditentukan', note: s.closed_note };
+}

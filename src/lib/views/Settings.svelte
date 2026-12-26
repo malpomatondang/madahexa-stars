@@ -1,6 +1,8 @@
 <script>
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
+  import ClosedNotice from '../ClosedNotice.svelte';
+  import { nowWib, dayKey, addDays, parse, closure } from '../time.js';
   import { session } from '../session.svelte.js';
 
   let s = $state(null);
@@ -8,6 +10,7 @@
   let error = $state('');
   let saved = $state('');
   let busy = $state(false);
+  const closed = $derived(closure(s));
   const pad = (h) => String(h).padStart(2, '0') + '.00';
 
   async function load() {
@@ -22,8 +25,24 @@
     error = saved = '';
     try { await job(); saved = message; } catch (e) { error = e.message; } finally { busy = false; }
   }
-  const setClosed = (closed) => save(async () => { await api.setClosed(closed, s.closed_note); s.is_closed = closed; },
-    closed ? 'Lapangan ditutup sementara. Booking yang sudah ada tetap tersimpan.' : 'Lapangan dibuka. Pelanggan bisa booking lagi.');
+  const today = dayKey(nowWib());
+  let note = $state('');
+  let from = $state(today);
+  let until = $state('');
+  let unknown = $state(false); // tanggal buka belum ditentukan
+  let affected = $state(0);
+
+  function close(e) {
+    e.preventDefault();
+    const end = unknown ? null : until;
+    save(async () => {
+      await api.setClosed(true, note, from, end);
+      s = await api.settings();
+      affected = (await api.day(from + 'T00:00:00', (end ?? dayKey(addDays(parse(from), 60))) + 'T00:00:00')).filter((b) => b.status === 'disetujui').length;
+    }, 'Tutup sementara tersimpan.');
+  }
+  const reopen = () => save(async () => { await api.setClosed(false, '', null, null); s = await api.settings(); affected = 0; note = until = ''; from = today; unknown = false; },
+    'Lapangan dibuka. Pelanggan bisa booking lagi.');
   async function upload(e) {
     const file = e.currentTarget.files[0];
     e.currentTarget.value = '';
@@ -55,13 +74,21 @@
   {#if saved}<p class="success" role="status">{saved}</p>{/if}
   {#if s}
     <section class="card">
-      <div class="row between"><h2>Status lapangan</h2><span class="tag {s.is_closed ? 'bad' : 'ok'}">{s.is_closed ? 'Tutup sementara' : 'Buka'}</span></div>
-      {#if s.is_closed}
-        {#if s.closed_note}<p>{s.closed_note}</p>{/if}
-        <button class="btn primary" disabled={busy} onclick={() => setClosed(false)}>Buka lagi</button>
+      <div class="row between"><h2>Tutup sementara</h2><span class="tag {closed ? 'bad' : 'ok'}">{closed ? (closed.now ? 'Sedang tutup' : 'Terjadwal') : 'Buka'}</span></div>
+      {#if closed}
+        <ClosedNotice settings={s} />
+        {#if affected}<p><b>{affected} booking yang sudah disetujui</b> ada di tanggal itu. Hubungi pemesannya dari Jadwal.</p>{/if}
+        <button class="btn primary" disabled={busy} onclick={reopen}>{closed.now ? 'Buka sekarang' : 'Batalkan rencana tutup'}</button>
       {:else}
-        <label>Alasan tutup, dilihat pelanggan<input bind:value={s.closed_note} maxlength="200" placeholder="Perbaikan lampu sampai Senin" /></label>
-        <button class="btn danger" disabled={busy} onclick={() => setClosed(true)}>Tutup sementara</button>
+        <form class="stack" onsubmit={close}>
+          <label>Alasan tutup<input bind:value={note} required minlength="3" maxlength="200" placeholder="Perbaikan lampu" /></label>
+          <div class="two">
+            <label>Tanggal tutup<input type="date" bind:value={from} required /></label>
+            <label>Buka lagi<input type="date" bind:value={until} min={dayKey(addDays(parse(from || today), 1))} required={!unknown} disabled={unknown} /></label>
+          </div>
+          <label class="check"><input type="checkbox" bind:checked={unknown} />Belum tahu kapan buka</label>
+          <button class="btn danger" disabled={busy}>Tutup lapangan</button>
+        </form>
       {/if}
     </section>
     {#if session.owner}
@@ -96,3 +123,9 @@
   {/if}
   <button class="btn" onclick={() => api.logout()}>Keluar dari akun</button>
 </main>
+
+<style>
+  .check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .check input { width: 24px; height: 24px; min-height: 0; accent-color: var(--brand); }
+  input:disabled { background: var(--fill); color: var(--muted); }
+</style>

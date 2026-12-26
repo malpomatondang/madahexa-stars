@@ -2,8 +2,9 @@
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
   import { nav } from '../session.svelte.js';
-  import { harga, rupiah, toSql, tanggal, rentang } from '../time.js';
+  import { harga, rupiah, toSql, tanggal, rentang, closure } from '../time.js';
   import SlotPicker from '../SlotPicker.svelte';
+  import ClosedNotice from '../ClosedNotice.svelte';
   import Hours from '../Hours.svelte';
   import logo from '../assets/logo.webp';
   import Sheet from '../Sheet.svelte';
@@ -50,7 +51,7 @@
     <img src={logo} alt="" width="136" height="136" />
     <div>
     <h1>Madahexa Stars</h1>
-    <p>{settings?.is_closed ? 'Tutup sementara' : 'Buka 24 jam, tiap hari'}</p>
+    <p>{closure(settings)?.now ? 'Tutup sementara' : 'Buka 24 jam, tiap hari'}</p>
     {#if settings?.address}<p>{settings.address}</p>{/if}
     </div>
   </div>
@@ -62,12 +63,8 @@
     <button class="btn" onclick={load}>Coba lagi</button>
   {:else if !settings}
     <p class="muted">Memuat jadwal…</p>
-  {:else if settings.is_closed}
-    <div class="notice" role="status">
-      <h2>Lapangan tutup sementara</h2>
-      <p class="pre">{settings.closed_note || 'Booking dibuka lagi setelah lapangan beroperasi.'}</p>
-    </div>
   {:else}
+    <ClosedNotice {settings} />
     <h2 class="q">Mau main kapan?</h2>
     {#if formError && !open}<p class="error" role="alert">{formError}</p>{/if}
     <SlotPicker bind:this={picker} {settings} bind:start bind:hours bind:max />

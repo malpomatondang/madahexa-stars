@@ -1,6 +1,8 @@
 const MESSAGES = {
   JAM_TERISI: 'Jam itu sudah terisi. Pilih jam lain.',
-  SEDANG_TUTUP: 'Lapangan sedang ditutup sementara, jadi belum bisa booking.',
+  SEDANG_TUTUP: 'Lapangan tutup di tanggal itu. Pilih tanggal lain.',
+  ALASAN_KOSONG: 'Isi alasan tutup supaya pelanggan tahu.',
+  TANGGAL_TIDAK_VALID: 'Tanggal buka harus setelah tanggal tutup dan setelah hari ini.',
   NOMOR_TIDAK_VALID: 'Nomor WhatsApp belum benar. Contoh: 081234567890.',
   NAMA_TIDAK_VALID: 'Isi nama 2 sampai 60 huruf.',
   ASAL_TIDAK_VALID: 'Isi asal pemesan, misalnya nama desa, sekolah, atau kantor.',

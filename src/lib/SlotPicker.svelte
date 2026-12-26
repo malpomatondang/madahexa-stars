@@ -4,7 +4,7 @@
   import { api } from '$lib/backend.js';
   import Icon from './Icon.svelte';
   import DayStrip from './DayStrip.svelte';
-  import { nowWib, startOfDay, addHours, dayKey, toSql, parse, jam, isDay, rupiah } from './time.js';
+  import { nowWib, startOfDay, addHours, dayKey, toSql, parse, jam, isDay, rupiah, closedAt } from './time.js';
 
   let { settings, start = $bindable(null), hours = $bindable(1), max = $bindable(1), admin = false } = $props();
 
@@ -35,7 +35,8 @@
 
   const at = (d, lock) => busy.some(([a, b, locked]) => locked === lock && d.getTime() >= a && d.getTime() < b);
   const taken = (d) => at(d, true);
-  const free = (d) => !taken(d) && (admin ? addHours(d, 1) > nowWib() : d > nowWib());
+  const closed = (d) => !admin && closedAt(settings, d);
+  const free = (d) => !taken(d) && !closed(d) && (admin ? addHours(d, 1) > nowWib() : d > nowWib());
   const slots = $derived(Array.from({ length: 24 }, (_, h) => addHours(startOfDay(parse(day)), h)));
   const groups = $derived(part === 'siang'
     ? [['', slots.slice(settings.day_start, settings.night_start)]]
@@ -44,7 +45,7 @@
   function pick(s) {
     if (start && s.getTime() === start.getTime()) { start = null; return; }
     let n = 1;
-    while (n < 6 && !taken(addHours(s, n))) n++;
+    while (n < 6 && !taken(addHours(s, n)) && !closed(addHours(s, n))) n++;
     max = n;
     hours = 1;
     start = s;
@@ -73,7 +74,7 @@
           {@const on = start && s >= start && s < addHours(start, hours)}
           {@const ok = free(s)}
           <button type="button" aria-pressed={Boolean(on)} disabled={loading || !ok} onclick={() => pick(s)}>
-            <b>{jam(s)}</b>{#if !loading}<small class:wait={ok && at(s, false)}>{taken(s) ? 'Terisi' : !ok ? 'Lewat' : at(s, false) ? 'Menunggu' : 'Kosong'}</small>{/if}
+            <b>{jam(s)}</b>{#if !loading}<small class:wait={ok && at(s, false)}>{taken(s) ? 'Terisi' : closed(s) ? 'Tutup' : !ok ? 'Lewat' : at(s, false) ? 'Menunggu' : 'Kosong'}</small>{/if}
           </button>
         {/each}
       </div>

@@ -5,6 +5,7 @@
   import Sheet from '../Sheet.svelte';
   import DayStrip from '../DayStrip.svelte';
   import SlotPicker from '../SlotPicker.svelte';
+  import ClosedNotice from '../ClosedNotice.svelte';
   import Hours from '../Hours.svelte';
   import WaButton from '../WaButton.svelte';
   import { nowWib, startOfDay, addDays, dayKey, toSql, parse, tanggal, rentang, rupiah, harga } from '../time.js';
@@ -88,7 +89,7 @@
 <main class="wrap">
   <div class="row between"><h1>Jadwal</h1><button class="btn primary" onclick={() => { adding = true; error = ''; }}><Icon name="plus" size={18} />Tambah</button></div>
   {#if error && !picked && !adding}<p class="error" role="alert">{error}</p>{/if}
-  {#if settings?.is_closed}<p class="notice">Aplikasi sedang ditutup sementara. Buka lagi di Pengaturan.</p>{/if}
+  {#if settings}<ClosedNotice {settings} />{/if}
 
   {#if waiting.length}
     <section class="stack">

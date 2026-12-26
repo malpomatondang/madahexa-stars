@@ -36,7 +36,6 @@ input[type='file'] { padding: 12px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .error { color: var(--bad); font-weight: 600; }
 .success { color: var(--ok); font-weight: 600; }
-.notice { background: var(--gold); border-radius: 20px; padding: 18px; display: grid; gap: 4px; }
 .tag { padding: 4px 10px; border-radius: 99px; font-size: .82rem; font-weight: 700; background: var(--fill); white-space: nowrap; }
 .tag.ok { background: #dcf1e4; color: #0d5535; } .tag.wait { background: #f7e9c4; color: #5a4310; } .tag.bad { background: #fdeceA; color: var(--bad); }
 .seg { display: flex; gap: 4px; padding: 4px; background: var(--fill); border-radius: 16px; }

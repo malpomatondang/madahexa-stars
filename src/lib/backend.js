@@ -16,7 +16,7 @@ async function run(query) {
   return data;
 }
 const rpc = (name, args) => run(db.rpc(name, args));
-const COLS = 'day_price, night_price, day_start, night_start, is_closed, closed_note, whatsapp, payment_info, address';
+const COLS = 'day_price, night_price, day_start, night_start, is_closed, closed_note, closed_from, closed_until, whatsapp, payment_info, address';
 
 export const api = {
   settings: () => run(db.from('settings').select(COLS).single()),
@@ -44,7 +44,7 @@ export const api = {
   reject: (id) => rpc('admin_reject', { p_id: id }),
   pay: (id, amount, method, date) => rpc('admin_pay', { p_id: id, p_amount: amount, p_method: method, p_date: date }),
   cancel: (id, refund) => rpc('admin_cancel', { p_id: id, p_refund: refund }),
-  setClosed: (closed, note) => rpc('set_closed', { p_closed: closed, p_note: note }),
+  setClosed: (closed, note, from, until) => rpc('set_closed', { p_closed: closed, p_note: note, p_from: from, p_until: until || null }),
   saveSettings: (values) => run(db.from('settings').update(values).eq('id', 1).select('id').single()),
 
   // Supabase membatasi 1.000 baris per permintaan, jadi diambil bertahap.
