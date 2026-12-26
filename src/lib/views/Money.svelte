@@ -147,14 +147,14 @@
 <style>
   .month { display: flex; align-items: center; justify-content: space-between; background: var(--fill); border-radius: 16px; }
   .month button { width: 48px; height: 48px; border: 0; background: none; display: grid; place-items: center; }
-  .profit { background: var(--pitch); color: #fff; border-radius: 24px; padding: 22px 20px; display: grid; gap: 6px; }
-  .num { font-size: 2.4rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 10px; }
+  .profit { background: var(--brand); color: #fff; border-radius: 24px; padding: 22px 20px; display: grid; gap: 6px; }
+  .num { color: var(--gold); font-size: 2.4rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 10px; }
   .profit span { font-size: .9rem; }
   .profit b { font-size: 1.1rem; }
   .dim { opacity: .6; }
   .g { display: grid; gap: 6px; }
-  i { height: 8px; border-radius: 4px; background: var(--ball); min-width: 6px; }
-  i.masuk { background: var(--pitch); }
+  i { height: 8px; border-radius: 4px; background: var(--gold); min-width: 6px; }
+  i.masuk { background: var(--brand); }
   .list { background: #fff; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
   .list button { width: 100%; border: 0; background: none; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; }
   .list button + button { border-top: 1px solid var(--line); }

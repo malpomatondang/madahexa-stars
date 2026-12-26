@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
   import { session } from '../session.svelte.js';
+  import logo from '../assets/logo.webp';
   import Icon from '../Icon.svelte';
   let { path, children } = $props();
 
@@ -58,6 +59,7 @@
       <button class="btn" onclick={check}>Periksa lagi</button>
       <button class="btn" onclick={() => api.logout()}>Keluar</button>
     {:else}
+      <img src={logo} alt="Madahexa Stars" width="150" height="150" style="justify-self:center" />
       <h1>Masuk admin</h1>
       <form class="card" onsubmit={login}>
         <label>Email<input type="email" bind:value={email} required autocomplete="username" /></label>
@@ -76,5 +78,5 @@
   a { color: var(--muted); text-decoration: none; display: grid; justify-items: center; gap: 2px; padding: 9px 4px 11px; font-size: .82rem; font-weight: 700; }
   span { display: grid; place-items: center; width: 56px; height: 32px; border-radius: 16px; }
   a[aria-current] { color: var(--ink); }
-  a[aria-current] span { background: var(--ball); }
+  a[aria-current] span { background: var(--gold); }
 </style>

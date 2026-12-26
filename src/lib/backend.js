@@ -23,7 +23,7 @@ export const api = {
   // Gambar QRIS besar, jadi hanya diambil di halaman yang menampilkannya.
   qris: async () => (await run(db.from('settings').select('qris_image').single())).qris_image,
   busy: (from, to) => rpc('get_busy', { p_from: from, p_to: to }),
-  create: (start, hours, name, phone) => rpc('create_booking', { p_start: start, p_hours: hours, p_name: name, p_phone: phone }),
+  create: (start, hours, name, origin, phone) => rpc('create_booking', { p_start: start, p_hours: hours, p_name: name, p_origin: origin, p_phone: phone }),
   booking: (code) => rpc('get_booking', { p_code: code }),
 
   role: async () => {

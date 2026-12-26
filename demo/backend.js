@@ -4,27 +4,29 @@ import { nowWib, startOfDay, addDays, addHours, dayKey, toSql, parse, harga } fr
 
 export const demo = true;
 export const ready = true;
-const KEY = 'madahexa-demo-1';
+const KEY = 'madahexa-demo-2';
 const uid = () => Math.random().toString(16).slice(2, 10).toUpperCase().padEnd(8, '0');
 const fail = (m) => { throw new Error(explain({ message: m })); };
 const now = () => toSql(nowWib());
+
+const ASAL = { 'Andi': 'Garuda FC', 'Budi': 'SMA Contoh', 'Rudi': 'Kantor Contoh', 'Dedi': 'Desa Contoh', 'Fajar': 'Bintang FC', 'Yoga': 'Karang Taruna' };
 
 function seed() {
   const t = startOfDay(nowWib());
   const d = { day: dayKey(t), bookings: [], kas: [], settings: { day_price: 40000, night_price: 80000, day_start: 6, night_start: 18, is_closed: false, closed_note: '', whatsapp: '081255500000', payment_info: 'Bank Contoh 000-555-000\na.n. Madahexa Stars', address: '', qris_image: '' } };
   const book = (off, h, hours, customer_name, status, paid, method = 'transfer') => {
     const s = addHours(addDays(t, off), h);
-    const b = { id: uid(), code: 'MS' + uid(), starts_at: toSql(s), ends_at: toSql(addHours(s, hours)), hours, customer_name, phone: '6281255500' + String(100 + d.bookings.length), total: harga(s, hours, d.settings), status };
+    const b = { id: uid(), code: 'MS' + uid(), starts_at: toSql(s), ends_at: toSql(addHours(s, hours)), hours, customer_name, origin: ASAL[customer_name], phone: '6281255500' + String(100 + d.bookings.length), total: harga(s, hours, d.settings), status };
     d.bookings.push(b);
     if (paid) d.kas.push({ id: uid(), kind: 'masuk', category: 'Sewa lapangan', amount: paid === true ? b.total : paid, trx_date: dayKey(addDays(t, Math.min(off, 0))), method, note: `${b.code} ${customer_name}`, booking_id: b.id, by: 'pemilik' });
   };
-  for (let i = 1; i <= 12; i++) { book(-i, 19, 2, ['Garuda FC', 'Elang Muda', 'Tim Kantor', 'Rajawali'][i % 4], 'disetujui', true, ['qris', 'tunai', 'transfer'][i % 3]); if (i % 2) book(-i, 16, 1, 'Anak Sekolah', 'disetujui', true, 'tunai'); }
-  book(0, 16, 2, 'Rajawali', 'disetujui', true, 'qris');
-  book(0, 19, 2, 'Garuda FC', 'disetujui', 80000);
-  book(0, 21, 1, 'Tim Kantor', 'disetujui', 0);
-  book(1, 19, 2, 'Elang Muda', 'disetujui', 0);
-  book(1, 17, 2, 'Bintang Timur', 'menunggu', 0);
-  book(1, 18, 1, 'Pemuda RT 05', 'menunggu', 0);
+  for (let i = 1; i <= 12; i++) { book(-i, 19, 2, ['Andi', 'Budi', 'Rudi', 'Dedi'][i % 4], 'disetujui', true, ['qris', 'tunai', 'transfer'][i % 3]); if (i % 2) book(-i, 16, 1, 'Budi', 'disetujui', true, 'tunai'); }
+  book(0, 16, 2, 'Dedi', 'disetujui', true, 'qris');
+  book(0, 19, 2, 'Andi', 'disetujui', 80000);
+  book(0, 21, 1, 'Rudi', 'disetujui', 0);
+  book(1, 19, 2, 'Budi', 'disetujui', 0);
+  book(1, 17, 2, 'Fajar', 'menunggu', 0);
+  book(1, 18, 1, 'Yoga', 'menunggu', 0);
   const out = (off, category, amount, note, by) => d.kas.push({ id: uid(), kind: 'keluar', category, amount, trx_date: dayKey(addDays(t, off)), method: 'tunai', note, booking_id: null, by });
   out(-1, 'Perlengkapan', 85000, 'Bola baru', 'penjaga'); out(-3, 'Listrik', 450000, 'Token', 'pemilik'); out(-6, 'Perawatan', 200000, 'Jaring gawang', 'penjaga');
   return d;
@@ -48,12 +50,14 @@ export const api = Object.fromEntries(Object.entries({
   settings: () => ({ ...d.settings, qris_image: undefined }),
   qris: () => d.settings.qris_image,
   busy: (from, to) => d.bookings.filter((b) => ['menunggu', 'disetujui'].includes(b.status) && hit(b, from, to)).map((b) => ({ starts_at: b.starts_at, ends_at: b.ends_at, locked: b.status === 'disetujui' })),
-  create: (start, hours, name, phone) => {
+  create: (start, hours, name, origin, phone) => {
     const admin = Boolean(who.role);
     let p = phone.replace(/\D/g, '');
     if (p.startsWith('0')) p = '62' + p.slice(1);
     name = name.trim();
+    origin = origin.trim();
     if (name.length < 2) fail('NAMA_TIDAK_VALID');
+    if (!admin && origin.length < 2) fail('ASAL_TIDAK_VALID');
     if (!admin) {
       if (d.settings.is_closed) fail('SEDANG_TUTUP');
       if (!/^628\d{7,12}$/.test(p)) fail('NOMOR_TIDAK_VALID');
@@ -61,7 +65,7 @@ export const api = Object.fromEntries(Object.entries({
       if (d.bookings.filter((b) => b.phone === p && b.status === 'menunggu' && b.ends_at > now()).length >= 2) fail('TERLALU_BANYAK');
     }
     const s = parse(start);
-    const b = { id: uid(), code: 'MS' + uid(), starts_at: start, ends_at: toSql(addHours(s, hours)), hours, customer_name: name, phone: p, total: harga(s, hours, d.settings), status: admin ? 'disetujui' : 'menunggu' };
+    const b = { id: uid(), code: 'MS' + uid(), starts_at: start, ends_at: toSql(addHours(s, hours)), hours, customer_name: name, origin, phone: p, total: harga(s, hours, d.settings), status: admin ? 'disetujui' : 'menunggu' };
     if (d.bookings.some((x) => x.status === 'disetujui' && hit(x, b.starts_at, b.ends_at))) fail('JAM_TERISI');
     d.bookings.push(b);
     if (admin) clash(b);

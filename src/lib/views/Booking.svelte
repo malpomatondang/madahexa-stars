@@ -1,6 +1,7 @@
 <script>
   import { onMount } from 'svelte';
   import { api } from '$lib/backend.js';
+  import logo from '../assets/logo.webp';
   import Icon from '../Icon.svelte';
   import WaButton from '../WaButton.svelte';
   import { parse, tanggal, rentang, rupiah } from '../time.js';
@@ -25,7 +26,7 @@
   const rest = $derived(b ? b.total - b.paid : 0);
   const off = $derived(b?.status === 'batal' || b?.status === 'ditolak');
   const step = $derived(!b ? 0 : b.status === 'menunggu' ? 1 : rest > 0 ? 2 : 3);
-  const text = $derived(b && `Halo admin Madahexa Stars, saya ${b.customer_name}.\nKode booking: ${b.code}\nJadwal: ${tanggal(parse(b.starts_at))}, ${rentang(parse(b.starts_at), b.hours)}\nTotal: ${rupiah(b.total)}` + (b.status === 'menunggu' ? '\nMohon disetujui ya.' : ''));
+  const text = $derived(b && `Halo admin Madahexa Stars, saya ${b.customer_name}${b.origin ? ` dari ${b.origin}` : ''}.\nKode booking: ${b.code}\nJadwal: ${tanggal(parse(b.starts_at))}, ${rentang(parse(b.starts_at), b.hours)}\nTotal: ${rupiah(b.total)}` + (b.status === 'menunggu' ? '\nMohon disetujui ya.' : ''));
 </script>
 
 <main class="wrap">
@@ -41,9 +42,10 @@
   {:else}
     <article>
       <div class="top" class:off>
+        <img class="logo" src={logo} alt="Madahexa Stars" width="76" height="76" />
         <p>{tanggal(parse(b.starts_at))}</p>
         <p class="time">{rentang(parse(b.starts_at), b.hours)}</p>
-        <p>{b.customer_name}, {b.hours} jam</p>
+        <p>{b.customer_name}{b.origin ? `, ${b.origin}` : ''}</p>
       </div>
       <div class="bottom">
         <div><span class="muted">Kode</span><br /><b>{b.code}</b></div>
@@ -84,19 +86,20 @@
 
 <style>
   .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--ink); font-weight: 700; text-decoration: none; justify-self: start; }
-  article { filter: drop-shadow(0 8px 18px #15201a1f); }
-  .top, .bottom { --cut: radial-gradient(circle at var(--x) var(--y), #0000 11px, #000 11.500px); }
-  .top { background: var(--pitch); color: #fff; border-radius: 24px 24px 0 0; padding: 22px 20px 26px; mask: radial-gradient(circle at 0 100%, #0000 11px, #000 11.500px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, #0000 11px, #000 11.500px) right / 51% 100% no-repeat; }
-  .top.off { background: #59635d; }
-  .time { font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
+  article { filter: drop-shadow(0 8px 18px #1f1f1f1f); }
+  .top { background: var(--brand); color: #fff; border-radius: 24px 24px 0 0; padding: 22px 20px 26px; mask: radial-gradient(circle at 0 100%, #0000 11px, #000 11.500px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 100%, #0000 11px, #000 11.500px) right / 51% 100% no-repeat; }
+  .top.off { background: #5f5c56; }
+  .top.off .time { color: #fff; }
+  .time { color: var(--gold); font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.25; }
   .bottom { background: #fff; border-radius: 0 0 24px 24px; padding: 20px; display: flex; justify-content: space-between; mask: radial-gradient(circle at 0 0, #0000 11px, #000 11.500px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 0, #0000 11px, #000 11.500px) right / 51% 100% no-repeat; }
   .bottom b { font-size: 1.1rem; }
   ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
   li { display: grid; justify-items: center; gap: 6px; font-size: .9rem; color: var(--muted); position: relative; }
-  li + li::before { content: ''; position: absolute; top: 13px; right: calc(50% + 18px); width: calc(100% - 36px); height: 3px; border-radius: 2px; background: #d3dad4; }
+  li + li::before { content: ''; position: absolute; top: 13px; right: calc(50% + 18px); width: calc(100% - 36px); height: 3px; border-radius: 2px; background: #d9d5cb; }
   li.done { color: var(--ink); font-weight: 700; }
-  li.done::before { background: var(--pitch) !important; }
-  li span { width: 28px; height: 28px; border-radius: 50%; background: #d3dad4; color: #fff; display: grid; place-items: center; }
-  li.done span { background: var(--pitch); }
-  img { width: 100%; max-width: 280px; justify-self: center; border-radius: 12px; }
+  li.done::before { background: var(--ok) !important; }
+  li span { width: 28px; height: 28px; border-radius: 50%; background: #d9d5cb; color: #fff; display: grid; place-items: center; }
+  li.done span { background: var(--ok); }
+  .logo { float: right; margin: -4px -4px 0 8px; }
+  .card img { width: 100%; max-width: 280px; justify-self: center; border-radius: 12px; }
 </style>

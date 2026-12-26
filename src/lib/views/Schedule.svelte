@@ -28,6 +28,7 @@
   let hours = $state(1);
   let max = $state(1);
   let name = $state('');
+  let origin = $state('');
   let phone = $state('');
 
   let token = 0;
@@ -68,8 +69,8 @@
   async function add(e) {
     e.preventDefault();
     const d = dayKey(start);
-    if (await act(() => api.create(toSql(start), hours, name, phone))) {
-      adding = false; start = null; name = ''; phone = ''; day = d;
+    if (await act(() => api.create(toSql(start), hours, name, origin, phone))) {
+      adding = false; start = null; name = ''; origin = ''; phone = ''; day = d;
       load();
     }
   }
@@ -95,7 +96,7 @@
       {#each waiting as b (b.id)}
         <article class="card req">
           <div class="row between" style="align-items:start">
-            <div><b class="name">{b.customer_name}</b><p>{tanggal(parse(b.starts_at))}<br /><b>{rentang(parse(b.starts_at), b.hours)}</b></p></div>
+            <div><b class="name">{b.customer_name}</b>{#if b.origin}<p>{b.origin}</p>{/if}<p>{tanggal(parse(b.starts_at))}<br /><b>{rentang(parse(b.starts_at), b.hours)}</b></p></div>
             <b>{rupiah(b.total)}</b>
           </div>
           {#if b.phone}<WaButton phone={b.phone} text={ask(b)} label="Tanya jadi atau tidak" />{/if}
@@ -115,7 +116,7 @@
     {:else}
       {#each list as b (b.id)}
         <button class="item" class:off={b.status !== 'disetujui'} onclick={() => show(b)}>
-          <span><b>{rentang(parse(b.starts_at), b.hours)}</b><br />{b.customer_name}</span>{@render tag(b)}
+          <span><b>{rentang(parse(b.starts_at), b.hours)}</b><br />{b.customer_name}{b.origin ? `, ${b.origin}` : ''}</span>{@render tag(b)}
         </button>
       {:else}<p class="empty">Belum ada booking di tanggal ini.</p>{/each}
     {/if}
@@ -152,6 +153,7 @@
       {#if picked.status === 'disetujui' && rest > 0}<button class="btn primary" onclick={() => { mode = 'bayar'; amount = rest; }}>Catat pembayaran</button>{/if}
       {#if picked.phone}<WaButton phone={picked.phone} text={`Halo ${picked.customer_name}, soal booking ${picked.code} di Madahexa Stars.`} label="Hubungi di WhatsApp" />{/if}
       {#if picked.status === 'disetujui'}<button class="btn danger" onclick={() => (mode = 'batal')}>Batalkan booking</button>{/if}
+      {#if picked.origin}<p>Asal: {picked.origin}</p>{/if}
       <p class="muted">Kode {picked.code}{picked.phone ? `, ${picked.phone}` : ''}</p>
     {/if}
   </Sheet>
@@ -163,7 +165,8 @@
       <SlotPicker {settings} admin bind:start bind:hours bind:max />
       {#if start}
         <div class="row between"><b>{rentang(start, hours)}</b><Hours bind:hours {max} /></div>
-        <label>Nama atau tim<input bind:value={name} required minlength="2" maxlength="60" /></label>
+        <label>Nama pemesan<input bind:value={name} required minlength="2" maxlength="60" /></label>
+        <label>Asal pemesan (boleh kosong)<input bind:value={origin} maxlength="60" /></label>
         <label>Nomor WhatsApp (boleh kosong)<input bind:value={phone} type="tel" /></label>
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         <button class="btn primary" disabled={busy}>Simpan, {rupiah(harga(start, hours, settings))}</button>
@@ -173,7 +176,7 @@
 {/if}
 
 <style>
-  .req { border: 2px solid var(--ball); }
+  .req { border: 2px solid var(--gold); }
   .name { font-size: 1.1rem; }
   .item { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 18px; padding: 14px 16px; }
   .item.off { background: none; color: var(--muted); }

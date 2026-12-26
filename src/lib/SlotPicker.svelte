@@ -85,19 +85,19 @@
   .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .parts button { display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; text-align: left; line-height: 1.35; font-size: .9rem; color: var(--muted); }
   .parts b { font-size: 1.05rem; color: var(--ink); }
-  .parts [aria-pressed='true'] { border-color: var(--pitch); color: var(--ink); }
-  .parts [aria-pressed='true'] :global(svg) { color: var(--pitch); }
+  .parts [aria-pressed='true'] { border-color: var(--brand); color: var(--ink); }
+  .parts [aria-pressed='true'] :global(svg) { color: var(--brand); }
   section { display: grid; gap: 8px; }
   h3 { font-size: .95rem; font-weight: 700; }
   .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .loading { opacity: .5; }
   .slots button { min-height: 62px; border: 1px solid var(--line); border-radius: 16px; background: #fff; display: grid; place-content: center; justify-items: center; line-height: 1.3; }
   .slots b { font-size: 1.1rem; }
-  small { font-size: .8rem; color: var(--pitch); font-weight: 600; }
-  small.wait { color: #7a5c00; }
-  .slots:not(.loading) button:disabled { background: var(--fill); border-color: transparent; color: #66716a; cursor: default; }
+  small { font-size: .8rem; color: var(--ok); font-weight: 600; }
+  small.wait { color: #7d5c12; }
+  .slots:not(.loading) button:disabled { background: var(--fill); border-color: transparent; color: #6b675f; cursor: default; }
   .slots button:disabled b { font-weight: 500; }
   .slots button:disabled small { color: inherit; font-weight: 500; }
-  .slots [aria-pressed='true'] { background: var(--ball); border-color: var(--ball); }
+  .slots [aria-pressed='true'] { background: var(--gold); border-color: var(--gold); }
   .slots [aria-pressed='true'] small { color: var(--ink); }
 </style>

@@ -29,6 +29,7 @@ create table public.bookings (
   hours int not null check (hours between 1 and 24),
   ends_at timestamp not null generated always as (starts_at + make_interval(hours => hours)) stored,
   customer_name text not null check (char_length(customer_name) between 2 and 60),
+  origin text not null default '' check (char_length(origin) <= 60),
   phone text not null,
   total int not null check (total >= 0),
   status text not null default 'menunggu' check (status in ('menunggu', 'disetujui', 'ditolak', 'batal')),
@@ -110,7 +111,7 @@ language sql security definer set search_path = '' as $$
 $$;
 
 create function public.create_booking(
-  p_start timestamp, p_hours int, p_name text, p_phone text
+  p_start timestamp, p_hours int, p_name text, p_origin text, p_phone text
 ) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -119,6 +120,7 @@ declare
   v_now timestamp := now() at time zone 'Asia/Jakarta';
   v_phone text := regexp_replace(coalesce(p_phone, ''), '\D', '', 'g');
   v_name text := btrim(coalesce(p_name, ''));
+  v_origin text := btrim(coalesce(p_origin, ''));
   v_code text := 'MS' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 begin
   select * into s from public.settings where id = 1;
@@ -127,6 +129,8 @@ begin
   if p_start is null or p_start <> date_trunc('hour', p_start) then raise exception 'JAM_TIDAK_VALID'; end if;
   if p_hours is null or p_hours < 1 or p_hours > (case when v_admin then 24 else 6 end) then raise exception 'DURASI_TIDAK_VALID'; end if;
   if char_length(v_name) not between 2 and 60 then raise exception 'NAMA_TIDAK_VALID'; end if;
+
+  if char_length(v_origin) > 60 or (not v_admin and char_length(v_origin) < 2) then raise exception 'ASAL_TIDAK_VALID'; end if;
 
   if not v_admin then
     if s.is_closed then raise exception 'SEDANG_TUTUP'; end if;
@@ -144,8 +148,8 @@ begin
     end if;
   end if;
 
-  insert into public.bookings (code, starts_at, hours, customer_name, phone, total, status)
-  values (v_code, p_start, p_hours, v_name, v_phone,
+  insert into public.bookings (code, starts_at, hours, customer_name, origin, phone, total, status)
+  values (v_code, p_start, p_hours, v_name, v_origin, v_phone,
           public.hitung_harga(p_start, p_hours),
           case when v_admin then 'disetujui' else 'menunggu' end);
   if v_admin then perform public.tolak_yang_bentrok(v_code); end if;
@@ -157,7 +161,7 @@ end $$;
 create function public.get_booking(p_code text) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(
-    'code', b.code, 'customer_name', b.customer_name, 'starts_at', b.starts_at, 'hours', b.hours,
+    'code', b.code, 'customer_name', b.customer_name, 'origin', b.origin, 'starts_at', b.starts_at, 'hours', b.hours,
     'total', b.total, 'paid', public.booking_paid(b.id), 'status', b.status)
   from public.bookings b where b.code = upper(btrim(p_code));
 $$;
@@ -245,7 +249,7 @@ grant select, insert, delete on public.kas to authenticated;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function public.get_busy(timestamp, timestamp), public.get_booking(text),
-  public.create_booking(timestamp, int, text, text) to anon, authenticated;
+  public.create_booking(timestamp, int, text, text, text) to anon, authenticated;
 grant execute on function public.is_admin(), public.is_owner(), public.my_role(), public.paid(public.bookings),
   public.admin_approve(uuid), public.admin_reject(uuid), public.set_closed(boolean, text), public.admin_cancel(uuid, boolean),
   public.admin_pay(uuid, int, text, date) to authenticated;
