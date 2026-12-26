@@ -1,14 +1,15 @@
 <script>
-  // Pemilih tanggal, jam mulai, dan lama main. Dipakai pelanggan dan admin.
+  // Pemilih tanggal dan jam mulai. Dipakai pelanggan dan admin.
   import { onMount } from 'svelte';
-  import { db, run } from './api.js';
-  import { nowWib, startOfDay, addDays, addHours, dayKey, toSql, parse, jam, hari, tanggal, isDay, rupiah, rentang } from './time.js';
+  import { api } from '$lib/backend.js';
+  import Icon from './Icon.svelte';
+  import DayStrip from './DayStrip.svelte';
+  import { nowWib, startOfDay, addHours, dayKey, toSql, parse, jam, isDay, rupiah } from './time.js';
 
-  let { settings, start = $bindable(null), hours = $bindable(1), admin = false } = $props();
+  let { settings, start = $bindable(null), hours = $bindable(1), max = $bindable(1), admin = false } = $props();
 
-  const today = startOfDay(nowWib());
-  const days = Array.from({ length: 31 }, (_, i) => addDays(today, i));
-  let day = $state.raw(today);
+  let day = $state(dayKey(nowWib()));
+  let part = $state(isDay(nowWib().getUTCHours(), settings) ? 'siang' : 'malam');
   let busy = $state.raw([]);
   let loading = $state(true);
   let error = $state('');
@@ -19,7 +20,8 @@
     loading = true;
     error = '';
     try {
-      const rows = await run(db.rpc('get_busy', { p_from: toSql(day), p_to: toSql(addHours(day, 30)) }));
+      const from = startOfDay(parse(day));
+      const rows = await api.busy(toSql(from), toSql(addHours(from, 30)));
       if (mine !== token) return;
       busy = rows.map((r) => [parse(r.starts_at).getTime(), parse(r.ends_at).getTime(), r.locked]);
       if (start && !free(start)) start = null;
@@ -33,58 +35,45 @@
 
   const at = (d, lock) => busy.some(([a, b, locked]) => locked === lock && d.getTime() >= a && d.getTime() < b);
   const taken = (d) => at(d, true);
-  const pending = (d) => at(d, false);
   const free = (d) => !taken(d) && (admin ? addHours(d, 1) > nowWib() : d > nowWib());
-  const slots = $derived(Array.from({ length: 24 }, (_, h) => addHours(day, h)));
-  const groups = $derived([
-    ['Dini hari dan pagi', slots.slice(0, settings.day_start)],
-    ['Siang', slots.slice(settings.day_start, settings.night_start)],
-    ['Malam', slots.slice(settings.night_start)]
-  ].filter(([, s]) => s.length));
-  const maxHours = $derived.by(() => {
-    if (!start) return 0;
-    let n = 1;
-    while (n < 6 && !taken(addHours(start, n))) n++;
-    return n;
-  });
+  const slots = $derived(Array.from({ length: 24 }, (_, h) => addHours(startOfDay(parse(day)), h)));
+  const groups = $derived(part === 'siang'
+    ? [['', slots.slice(settings.day_start, settings.night_start)]]
+    : [['Dini hari', slots.slice(0, settings.day_start)], ['Malam', slots.slice(settings.night_start)]].filter(([, l]) => l.length));
 
-  function pickDay(d) {
-    day = d;
-    start = null;
-    busy = [];
-    refresh();
-  }
   function pick(s) {
-    start = s;
+    if (start && s.getTime() === start.getTime()) { start = null; return; }
+    let n = 1;
+    while (n < 6 && !taken(addHours(s, n))) n++;
+    max = n;
     hours = 1;
+    start = s;
   }
 </script>
 
-<div class="days" role="group" aria-label="Pilih tanggal">
-  {#each days as d (dayKey(d))}
-    <button type="button" aria-pressed={dayKey(d) === dayKey(day)} aria-label={tanggal(d)} onclick={() => pickDay(d)}>
-      <span>{dayKey(d) === dayKey(today) ? 'Hari ini' : hari(d)}</span><b>{d.getUTCDate()}</b>
+<DayStrip value={day} onpick={(d) => { day = d; start = null; busy = []; refresh(); }} />
+
+<div class="parts" role="group" aria-label="Siang atau malam">
+  {#each [['siang', 'sun', 'Siang', settings.day_price], ['malam', 'moon', 'Malam', settings.night_price]] as [id, icon, name, price] (id)}
+    <button type="button" class={id} aria-pressed={part === id} onclick={() => (part = id)}>
+      <Icon name={icon} /><span><b>{name}</b><br />{rupiah(price)}/jam</span>
     </button>
   {/each}
 </div>
 
-<h2>{tanggal(day)}</h2>
 {#if error}
   <p class="error" role="alert">{error}</p>
   <button type="button" class="btn" onclick={refresh}>Coba lagi</button>
 {:else}
   {#each groups as [name, list] (name)}
-    <section class="stack" style="gap:6px">
-      <div class="row between">
-        <h3>{name}</h3>
-        <span class="muted">{rupiah(isDay(list[0].getUTCHours(), settings) ? settings.day_price : settings.night_price)}/jam</span>
-      </div>
+    <section>
+      {#if name}<h3>{name}</h3>{/if}
       <div class="slots" class:loading>
         {#each list as s (s.getTime())}
-          {@const inRange = start && s >= start && s < addHours(start, hours)}
-          <button type="button" class={isDay(s.getUTCHours(), settings) ? 'day' : 'night'} aria-pressed={Boolean(inRange)}
-            disabled={loading || !free(s)} onclick={() => pick(s)}>
-            {jam(s)}{#if !loading && taken(s)}<small>Terisi</small>{:else if !loading && !free(s)}<small>Lewat</small>{:else if !loading && pending(s)}<small>Menunggu</small>{/if}
+          {@const on = start && s >= start && s < addHours(start, hours)}
+          {@const ok = free(s)}
+          <button type="button" aria-pressed={Boolean(on)} disabled={loading || !ok} onclick={() => pick(s)}>
+            <b>{jam(s)}</b>{#if !loading}<small class:wait={ok && at(s, false)}>{taken(s) ? 'Terisi' : !ok ? 'Lewat' : at(s, false) ? 'Menunggu' : 'Kosong'}</small>{/if}
           </button>
         {/each}
       </div>
@@ -92,35 +81,23 @@
   {/each}
 {/if}
 
-{#if start}
-  <div class="stack" style="gap:6px">
-    <h3>Mulai {jam(start)}, main berapa jam?</h3>
-    <div class="hours" role="group" aria-label="Lama main">
-      {#each [1, 2, 3, 4, 5, 6] as n (n)}
-        <button type="button" class="choice" aria-label="{n} jam" aria-pressed={hours === n} disabled={n > maxHours} onclick={() => (hours = n)}>{n}</button>
-      {/each}
-    </div>
-    <p class="muted">{tanggal(start)}, {rentang(start, hours)}</p>
-  </div>
-{/if}
-
 <style>
-  h3 { font-size: 1rem; font-weight: 600; }
-  .days { display: flex; gap: 8px; overflow-x: auto; padding: 4px 4px 8px; margin: 0 -4px; }
-  .days button { flex: 0 0 64px; border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 6px 0; display: grid; justify-items: center; cursor: pointer; }
-  .days span { font-size: .8rem; color: var(--muted); }
-  .days b { font-size: 1.25rem; line-height: 1.2; }
-  .days [aria-pressed='true'] { background: var(--court); border-color: var(--court); color: #fff; }
-  .days [aria-pressed='true'] span { color: #fff; }
-  .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .slots.loading { opacity: .5; }
-  .slots button { min-height: 50px; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; display: grid; place-content: center; justify-items: center; line-height: 1.15; }
-  .slots small { font-size: .75rem; font-weight: 500; }
-  .day { background: var(--day); color: var(--day-ink); }
-  .night { background: var(--night); color: var(--night-ink); }
-  .slots:not(.loading) button:disabled { background: #e1e7eb; color: #5d6d79; cursor: default; }
-  .slots button[aria-pressed='true'] { background: var(--ball); color: #3d2d00; box-shadow: 0 0 0 3px var(--court); }
-  .hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-  .hours button { text-align: center; font-weight: 600; }
-  .hours button:disabled { opacity: .35; }
+  .parts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .parts button { display: flex; align-items: center; gap: 12px; padding: 14px; border: 2px solid var(--line); border-radius: 18px; background: #fff; text-align: left; line-height: 1.35; font-size: .9rem; color: var(--muted); }
+  .parts b { font-size: 1.05rem; color: var(--ink); }
+  .parts [aria-pressed='true'] { border-color: var(--pitch); color: var(--ink); }
+  .parts [aria-pressed='true'] :global(svg) { color: var(--pitch); }
+  section { display: grid; gap: 8px; }
+  h3 { font-size: .95rem; font-weight: 700; }
+  .slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .loading { opacity: .5; }
+  .slots button { min-height: 62px; border: 1px solid var(--line); border-radius: 16px; background: #fff; display: grid; place-content: center; justify-items: center; line-height: 1.3; }
+  .slots b { font-size: 1.1rem; }
+  small { font-size: .8rem; color: var(--pitch); font-weight: 600; }
+  small.wait { color: #7a5c00; }
+  .slots:not(.loading) button:disabled { background: var(--fill); border-color: transparent; color: #66716a; cursor: default; }
+  .slots button:disabled b { font-weight: 500; }
+  .slots button:disabled small { color: inherit; font-weight: 500; }
+  .slots [aria-pressed='true'] { background: var(--ball); border-color: var(--ball); }
+  .slots [aria-pressed='true'] small { color: var(--ink); }
 </style>

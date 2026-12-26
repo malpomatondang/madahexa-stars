@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "demo": "vite --config demo/vite.config.js",
+    "demo:build": "vite build --config demo/vite.config.js"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.11",
@@ -16,7 +18,7 @@
     "vite": "^7.3.8"
   },
   "dependencies": {
-    "@fontsource-variable/saira": "^6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0"
   }
 }
